@@ -84,7 +84,7 @@ _PACKAGES = (
     Capability(
         "ratelimit",
         "memory",
-        "papilio-api[fastapi-rate-limit]>=0.4.1,<0.5",
+        "papilio-api[fastapi-rate-limit]>=0.4.2,<0.5",
         "Limit HTTP requests by client address in one process.",
         "recipe",
         "ratelimit",
@@ -92,14 +92,14 @@ _PACKAGES = (
     Capability(
         "ratelimit",
         "redis",
-        "papilio-api[rate-limit-redis]>=0.4.1,<0.5",
+        "papilio-api[rate-limit-redis]>=0.4.2,<0.5",
         "Share HTTP quotas through the application Redis client.",
         "recipe",
     ),
-    Capability("api", "files", "papilio-api[files]>=0.4.1,<0.5", "Checked uploads and downloads."),
-    Capability("api", "fastapi", "papilio-api[fastapi-dishka]>=0.4.1,<0.5", "FastAPI with Dishka."),
+    Capability("api", "files", "papilio-api[files]>=0.4.2,<0.5", "Checked uploads and downloads."),
+    Capability("api", "fastapi", "papilio-api[fastapi-dishka]>=0.4.2,<0.5", "FastAPI with Dishka."),
     Capability(
-        "api", "litestar", "papilio-api[litestar-dishka]>=0.4.1,<0.5", "Litestar with Dishka."
+        "api", "litestar", "papilio-api[litestar-dishka]>=0.4.2,<0.5", "Litestar with Dishka."
     ),
     *_extras(
         "api",
