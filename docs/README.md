@@ -10,18 +10,19 @@ orders/
 ├── pyproject.toml
 ├── src/orders/
 │   ├── app.py
-│   ├── cli/
-│   │   ├── Procfile
-│   │   ├── main.py
-│   │   ├── run.py
-│   │   └── scope.py
-│   ├── platform/
+│   ├── bootstrap/
+│   │   ├── cli/
+│   │   │   ├── Procfile
+│   │   │   ├── main.py
+│   │   │   ├── run.py
+│   │   │   └── scope.py
 │   │   ├── config.py
-│   │   ├── discovery.py
 │   │   ├── installed.py
-│   │   ├── integrations/
 │   │   ├── providers.py
-│   │   └── web.py
+│   │   └── api.py
+│   ├── platform/
+│   │   ├── api/config.py
+│   │   └── discovery.py
 │   └── apps/
 │       └── __init__.py
 └── tests/
@@ -30,10 +31,10 @@ orders/
     └── runtime/
 ```
 
-`app.py` opens the project CLI. `cli/run.py` launches the selected Procfile
+`app.py` opens the project CLI. `bootstrap/cli/run.py` launches the selected Procfile
 processes through Honcho. Each native process has its own startup and
-shutdown. `platform/web.py` composes FastAPI, discovers feature routers, and
-owns its Dishka container. `platform/providers.py` selects infrastructure
+shutdown. `bootstrap/api.py` composes FastAPI, discovers feature routers, and
+owns its Dishka container. `bootstrap/providers.py` selects infrastructure
 providers and is shared by the web and operator commands.
 
 Run `papilio add app shop` to create the first app. Use `domain/` for
@@ -309,9 +310,12 @@ recipes. Backend alternatives and package-only extras remain separate choices.
 | `papilio add tasks all` | Taskiq and Celery in memory, plus FastStream with RabbitMQ. |
 
 `pyproject.toml` records the selection under `tool.papilio.integrations`.
-The CLI maintains `platform/installed.py`. Customize the individual adapters
-in `platform/integrations/` and declare feature handlers under `apps/`. The
-Procfile in `cli/` launches the web and task targets in `platform/`.
+The CLI maintains `bootstrap/installed.py`. Customize the individual adapters
+in `platform/` and declare feature handlers under `apps/`. The
+Procfile in `bootstrap/cli/` launches the web and task targets in `bootstrap/`.
+Each integration keeps its settings in `platform/<name>/config.py` alongside
+`providers.py`. Use `papilio add tools files` for MIME detection or
+`papilio add api files` for upload validation. Install libmagic on the host.
 Repeating a recipe preserves local edits
 to its adapter. A conflicting new file or edited registry stops the update.
 
@@ -395,7 +399,7 @@ to stderr after cleanup and exits with code 1. For project defaults pass
 Unhandled exceptions propagate. Typer reports usage errors with code 2.
 
 When upgrading, install `papilio-cli[dishka]>=0.2.0,<0.3` and update
-`cli/main.py` together with the feature commands. Discovery looks for
+`bootstrap/cli/main.py` together with the feature commands. Discovery looks for
 `Commands` instances. Keep synchronous process commands such as `run` on
 the root Typer app.
 
@@ -419,15 +423,15 @@ Declare your own handlers under `apps/shop/taskiq/`, `apps/shop/stream/` or
 real task before starting a broker that requires a nonempty queue. Worker
 recipes install infrastructure and tests without creating app files.
 
-Each external task engine has one import target module next to `platform/web.py`.
+Each external task engine has one import target module next to `bootstrap/api.py`.
 The process names stay the same across transports.
 
 | Process | Target in the orders example |
 | --- | --- |
-| `faststream` | `orders.platform.faststream:create_app --factory` |
-| `taskiq` | `orders.platform.taskiq:create_broker` |
-| `taskiq-beat` | `orders.platform.taskiq:create_scheduler` |
-| `celery` and `celery-beat` | `orders.platform.celery:app` |
+| `faststream` | `orders.bootstrap.faststream:create_app --factory` |
+| `taskiq` | `orders.bootstrap.taskiq:create_broker` |
+| `taskiq-beat` | `orders.bootstrap.taskiq:create_scheduler` |
+| `celery` and `celery-beat` | `orders.bootstrap.celery:app` |
 
 The worker registers subscribers. A FastStream producer opens on first use
 and publishes without loading subscribers. With Taskiq on Core NATS,
@@ -542,7 +546,7 @@ reader provided by your app and its native Celery router.
 from dishka import FromDishka
 
 from orders.apps.shop.contracts.reports import ReportReader
-from orders.platform.integrations.celery_runtime import async_task
+from orders.bootstrap.celery_runtime import async_task
 
 
 @router.task()
@@ -647,7 +651,7 @@ credential storage starts automatically. Pick the credential owner first.
 ```python
 from pydantic import SecretStr
 
-from orders.platform.integrations.aiogram import BotFactory, Platform
+from orders.platform.aiogram.providers import BotFactory, Platform
 
 
 async def notify(bots: BotFactory, token: SecretStr, platform: Platform, chat_id: int) -> None:
@@ -769,7 +773,7 @@ Ruff's path selection follows the same scope model as
 
 ```bash
 papilio reset platform
-papilio reset platform --file web.py --apply
+papilio reset platform --file bootstrap/api.py --apply
 papilio reset platform --apply
 ```
 
@@ -823,7 +827,7 @@ syntax pattern, or `scan` if the project has ast-grep rules.
 ```bash
 papilio add tool ast-grep
 papilio tool ast-grep --help
-papilio tool ast-grep outline src/orders/platform/web.py
+papilio tool ast-grep outline src/orders/bootstrap/api.py
 papilio tool ast-grep run --lang python --pattern 'await $EXPR' src/orders/apps
 ```
 

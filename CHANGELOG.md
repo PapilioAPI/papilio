@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.0
+
+- Separate application assembly in `bootstrap/` from reusable adapters in `platform/`.
+  Each integration has its own config and providers. The CLI, web app and worker
+  entrypoints move together. Existing projects need to migrate their imports and
+  Procfile before adding integrations.
+- Update the starter to Papilio API 0.4 and Tools 0.5. Add optional file tools.
+
 ## 0.8.0
 
 - Add optional Redis result tracking for FastStream and Taskiq with

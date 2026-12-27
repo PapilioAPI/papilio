@@ -43,7 +43,7 @@ $ curl -sS http://127.0.0.1:8000/health
 | `mvc` | controller، model و view مسیرهای جداگانه‌ای زیر `apps/` دارند. |
 
 در هر معماری، تنظیمات، providerهای مشترک و راه‌اندازی در `platform/`
-هستند و فرایندها در `cli/Procfile` تعریف می‌شوند. تست‌های unit، integration
+هستند و فرایندها در `bootstrap/cli/Procfile` تعریف می‌شوند. تست‌های unit، integration
 و runtime هم مسیر جدا دارند. [جزئیات معماری‌ها](docs/README.md#select-a-layout-and-add-capabilities)
 
 ```bash

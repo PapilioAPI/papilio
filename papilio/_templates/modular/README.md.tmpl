@@ -14,7 +14,7 @@ curl -sS http://127.0.0.1:8000/openapi.json
 ```
 
 With no arguments, `$project` runs the processes listed under `run.processes`.
-Add named commands in `src/$package/cli/Procfile` or set `run.procfile` to
+Add named commands in `src/$package/bootstrap/cli/Procfile` or set `run.procfile` to
 use another file. Select processes with `$project run NAME ...`.
 For a one-off port, use `$project run web --port 8081`.
 
@@ -42,12 +42,12 @@ papilio add aiogram --dry-run
 ```
 
 Reinstall with `python -m pip install -e .` and run `papilio doctor`.
-Customize providers under `src/$package/platform/integrations/`. The CLI
-maintains `platform/installed.py` and preserves existing configuration sections.
+Customize providers under `src/$package/platform/`. The CLI
+maintains `bootstrap/installed.py` and preserves existing configuration sections.
 When adding Redis to an existing memory cache or limit, update its backend too.
 
 Only web starts by default. After adding aiogram, inject `BotFactory`
-from `$package.platform.integrations.aiogram` for caller-owned bots.
+from `$package.platform.aiogram.providers` for caller-owned bots.
 Use `async with bots.create(token, platform="bale") as bot` with a
 `SecretStr` from your credential service. Select `telegram` for Telegram.
 For one bot, set `PAPILIO_AIOGRAM__TOKEN` in the process environment and

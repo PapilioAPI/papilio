@@ -36,7 +36,7 @@ server in `config.yml`. [Configure and run a generated app](docs/README.md#confi
 | `mvc` | Controllers, models and views have separate homes under `apps/`. |
 
 Each layout has a `platform/` package for configuration, providers and
-startup. Its `cli/Procfile` declares processes. Unit, integration and runtime
+startup. Its `bootstrap/cli/Procfile` declares processes. Unit, integration and runtime
 tests have their own directories. [Project layouts](docs/README.md#select-a-layout-and-add-capabilities)
 
 ```bash
