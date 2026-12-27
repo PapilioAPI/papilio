@@ -5,13 +5,13 @@ import pytest
 from packaging.requirements import Requirement
 from typer.testing import CliRunner
 
+from papilio._internal._changes import apply_changes
 from papilio.cli import main
-from papilio.cli.catalog import select
-from papilio.cli.changes import apply_changes
-from papilio.cli.layouts import Layout
-from papilio.cli.new import create_project
-from papilio.cli.project import doctor, plan_add
-from papilio.cli.task_recipes import BROKERS
+from papilio.integrations._catalog import select
+from papilio.integrations.tasks._brokers import BROKERS
+from papilio.project._create import create_project
+from papilio.project._layout import Layout
+from papilio.project._manifest import doctor, plan_add
 
 
 def snapshot(root: Path) -> dict[Path, bytes]:
@@ -50,29 +50,29 @@ def test_all_integrations_coexist_and_repeat(tmp_path: Path, layout: Layout) -> 
     before = snapshot(root)
     result = runner.invoke(main, [*command, "--dry-run"])
     assert result.exit_code == 0, result.output
-    assert "integrations.py" in result.output and snapshot(root) == before
+    assert "container.py" in result.output and snapshot(root) == before
     result = runner.invoke(main, command)
     assert result.exit_code == 0, result.output
     sources = root / "src/orders"
-    bindings = (sources / "bootstrap/integrations.py").read_text()
+    bindings = (sources / "bootstrap/container.py").read_text()
     for name in (
-        "aiogram",
+        "bot",
         "aiohttp",
         "httpx",
         "grpc",
         "db",
         "redis",
         "cache",
-        "taskiq",
-        "faststream",
+        "tasks",
+        "stream",
         "celery",
         "neo4j",
         "chroma",
         "qdrant",
-        "elasticsearch",
+        "es",
         "typesense",
     ):
-        folder = sources / "platform" / ("es" if name == "elasticsearch" else name)
+        folder = sources / "platform" / name
         assert (folder / "config.py").is_file()
         assert (folder / "providers.py").is_file()
         assert f"{name}_setup.provider(" in bindings
@@ -82,9 +82,9 @@ def test_all_integrations_coexist_and_repeat(tmp_path: Path, layout: Layout) -> 
     assert (sources / "bootstrap/bot.py").is_file()
     assert "bot: python -m orders.bootstrap.bot" in (sources / "cli/Procfile").read_text()
     assert "token" not in (root / "config.example.yml").read_text().lower()
-    assert "ratelimit_setup.setup(" in bindings
-    assert (sources / "bootstrap/faststream.py").is_file()
-    assert not (sources / "bootstrap/taskiq.py").exists()
+    assert "setup_ratelimit(" in (sources / "bootstrap/api.py").read_text()
+    assert (sources / "bootstrap/stream.py").is_file()
+    assert not (sources / "bootstrap/tasks.py").exists()
     assert list((sources / "apps").iterdir()) == [sources / "apps/__init__.py"]
     after = snapshot(root)
     assert runner.invoke(main, command).exit_code == 0
@@ -104,23 +104,27 @@ def test_each_task_broker_builds_native_modules(tmp_path: Path, key: str) -> Non
             compile(text, str(path), "exec")
     apply_changes(root, changes)
     base = root / "src/orders"
-    adapter = base / "platform" / broker.engine / "providers.py"
+    adapter = base / "platform" / broker.instance / "providers.py"
     source = adapter.read_text()
     assert broker.module in source
-    section = "stream" if broker.engine == "faststream" else broker.engine
+    section = broker.instance
     assert list((base / "apps").iterdir()) == [base / "apps/__init__.py"]
-    wiring = (base / "bootstrap/integrations.py").read_text()
-    assert f'feature_modules(config.discovery.roots, "{section}")' in wiring
+    wiring = (base / "bootstrap/container.py").read_text()
+    if broker.engine != "faststream":
+        assert f'feature_modules(config.discovery.roots, "{section}")' in wiring
+    else:
+        assert "stream_setup.provider(config.stream)" in wiring
     assert "feature_modules" not in source
     assert "load_modules(*modules)" in source
-    assert (root / "tests/integration" / f"test_{broker.engine}.py").is_file()
-    worker = base / "bootstrap" / f"{broker.engine}.py"
+    assert (root / "tests/integration" / f"test_{broker.instance}.py").is_file()
+    worker = base / "bootstrap" / f"{broker.instance}.py"
     assert worker.is_file() == broker.worker
-    assert not (base / "cli" / f"{broker.engine}_worker.py").exists()
+    assert not (base / "cli" / f"{broker.instance}_worker.py").exists()
     procfile = (base / "cli/Procfile").read_text()
-    assert (f"{broker.engine}:" in procfile) == broker.worker
+    process = "worker" if broker.engine == "taskiq" else broker.instance
+    assert (f"{process}:" in procfile) == broker.worker
     if broker.worker:
-        assert f"orders.bootstrap.{broker.engine}:" in procfile
+        assert f"orders.bootstrap.{broker.instance}:" in procfile
     assert not plan_add(root, options)
     assert not doctor(root)
 
@@ -131,7 +135,7 @@ def test_integrations_preserve_edits_and_reject_broker_switches(tmp_path: Path) 
     path = ["--path", str(root)]
     assert runner.invoke(main, ["add", "taskiq", "--broker", "redis", *path]).exit_code == 0
     base = root / "src/orders"
-    custom = base / "platform/taskiq/providers.py"
+    custom = base / "platform/tasks/providers.py"
     custom.write_text(custom.read_text() + "\n# Local behavior\n")
     procfile = base / "cli/Procfile"
     procfile.write_text(procfile.read_text() + "custom: python -V\n")
@@ -140,7 +144,7 @@ def test_integrations_preserve_edits_and_reject_broker_switches(tmp_path: Path) 
     assert "custom: python -V" in procfile.read_text()
     before = snapshot(root)
     error = runner.invoke(main, ["add", "tasks", "taskiq", "--broker", "rabbit", *path])
-    assert error.exit_code == 1 and "one taskiq broker" in error.output
+    assert error.exit_code == 1 and "one tasks broker" in error.output
     assert snapshot(root) == before
 
 
@@ -157,17 +161,17 @@ def test_cache_backend_is_one_command(tmp_path: Path, backend: str) -> None:
 @pytest.mark.parametrize(
     "collision",
     [
-        "bootstrap/integrations.py",
+        "bootstrap/container.py",
         "platform/grpc/providers.py",
-        "bootstrap/taskiq.py",
-        "platform/taskiq/providers.py",
+        "bootstrap/tasks.py",
+        "platform/tasks/providers.py",
         "cli/Procfile",
     ],
 )
 def test_conflicting_files_abort_entire_batch(tmp_path: Path, collision: str) -> None:
     root = create_project("orders", tmp_path / "demo")
     (root / "src/orders" / collision).parent.mkdir(parents=True, exist_ok=True)
-    (root / "src/orders" / collision).write_text("taskiq: custom\n")
+    (root / "src/orders" / collision).write_text("worker: custom\n")
     before = snapshot(root)
     result = CliRunner().invoke(
         main, ["add", "integration", "grpc", "taskiq-rabbit", "--path", str(root)]
@@ -191,7 +195,7 @@ def test_rate_limit_backends_share_the_app_redis_provider(tmp_path: Path) -> Non
     memory = select("ratelimit", [])
     apply_changes(root, plan_add(root, memory))
     modules = root / "src/orders/platform"
-    assert (modules / "ratelimit/providers.py").exists()
+    assert (modules / "api/ratelimit.py").exists()
     assert not (modules / "redis/providers.py").exists()
     config = root / "config.yml"
     assert "backend: memory" in config.read_text()
@@ -199,7 +203,7 @@ def test_rate_limit_backends_share_the_app_redis_provider(tmp_path: Path) -> Non
     assert any("Shared quotas" in issue for issue in doctor(root))
     shared = select("ratelimit", ["redis"])
     apply_changes(root, plan_add(root, shared))
-    assert (modules / "ratelimit/redis.py").exists()
+    assert "def redis_middleware(" in (modules / "api/ratelimit.py").read_text()
     assert (modules / "redis/providers.py").exists()
     assert not plan_add(root, shared)
     assert not doctor(root)
@@ -274,10 +278,10 @@ def test_celery_broker_pool_is_configured_only_for_external_workers(tmp_path: Pa
     [
         (
             "faststream-nats",
-            "papilio-faststream worker run orders.bootstrap.faststream:create_app --factory",
+            "papilio-faststream worker run orders.bootstrap.stream:create_app --factory",
         ),
-        ("taskiq-nats", "papilio-tasks broker run orders.bootstrap.taskiq:create_broker"),
-        ("taskiq-nats", "papilio-tasks scheduler beat orders.bootstrap.taskiq:create_scheduler"),
+        ("taskiq-nats", "papilio-tasks broker run orders.bootstrap.tasks:create_broker"),
+        ("taskiq-nats", "papilio-tasks scheduler beat orders.bootstrap.tasks:create_scheduler"),
         ("celery-rabbit", "papilio-celery worker run orders.bootstrap.celery:app"),
         ("celery-rabbit", "papilio-celery scheduler beat orders.bootstrap.celery:app"),
     ],
@@ -296,12 +300,12 @@ def test_existing_worker_is_not_moved_on_repeat(tmp_path: Path) -> None:
     apply_changes(root, plan_add(root, options))
     base = root / "src/orders"
     (base / "bootstrap/cli").mkdir()
-    (base / "bootstrap/faststream.py").rename(base / "bootstrap/cli/faststream_worker.py")
+    (base / "bootstrap/stream.py").rename(base / "bootstrap/cli/stream_worker.py")
     procfile = base / "cli/Procfile"
     procfile.write_text(
         procfile.read_text().replace(
-            "orders.bootstrap.faststream:create_app --factory",
-            "orders.bootstrap.cli.faststream_worker:app",
+            "orders.bootstrap.stream:create_app --factory",
+            "orders.bootstrap.cli.stream_worker:app",
         )
     )
     assert not plan_add(root, options)
@@ -318,15 +322,16 @@ def test_named_worker_is_independent(tmp_path: Path, engine: str, transport: str
     first = runner.invoke(main, [*command, transport])
     assert first.exit_code == 0, first.output
     platform = root / "src/orders/platform"
-    default = platform / engine / "providers.py"
+    role = "tasks" if engine == "taskiq" else "stream"
+    default = platform / role / "providers.py"
     original = default.read_bytes()
     second = [*command, "redis", "--name", "reports"]
     result = runner.invoke(main, second)
     assert result.exit_code == 0, result.output
     assert default.read_bytes() == original
-    assert (platform.parent / "bootstrap" / f"{engine}_reports.py").is_file()
-    assert f"{engine}_reports:" in (root / "config.yml").read_text()
-    assert f"orders.bootstrap.{engine}_reports:" in (platform.parent / "cli/Procfile").read_text()
+    assert (platform.parent / "bootstrap" / f"{role}_reports.py").is_file()
+    assert f"{role}_reports:" in (root / "config.yml").read_text()
+    assert f"orders.bootstrap.{role}_reports:" in (platform.parent / "cli/Procfile").read_text()
     assert not doctor(root)
     before = snapshot(root)
     assert runner.invoke(main, second).exit_code == 0
@@ -351,8 +356,8 @@ def test_named_jobs_queue_is_independent_of_default_worker(tmp_path: Path) -> No
         apply_changes(root, plan_add(root, options))
     config = (root / "config.yml").read_text()
     assert "queue: jobs\n" in config
-    assert "queue: taskiq_jobs\n" in config
-    assert "stream_name: taskiq_jobs\n" in config
+    assert "queue: tasks_jobs\n" in config
+    assert "stream_name: tasks_jobs\n" in config
 
 
 def test_auth_is_an_optional_api_extension(tmp_path: Path) -> None:
@@ -361,7 +366,7 @@ def test_auth_is_an_optional_api_extension(tmp_path: Path) -> None:
     auth = base / "platform/api/auth.py"
     assert not auth.exists()
     assert not (base / "platform/discovery.py").exists()
-    assert (base / "bootstrap/discovery.py").is_file()
+    assert (base / "bootstrap/container.py").is_file()
     assert (base / "platform/api/providers.py").is_file()
     entries = select("auth", [])
     apply_changes(root, plan_add(root, entries))
@@ -380,11 +385,29 @@ def test_outbox_uses_the_selected_faststream_transport(tmp_path: Path) -> None:
     brokers = select("integration", ["db", "faststream-nats"])
     apply_changes(root, plan_add(root, brokers))
     apply_changes(root, plan_add(root, entries))
-    assert (base / "platform/faststream/outbox.py").is_file()
-    relay = base / "bootstrap/relay.py"
+    assert (base / "platform/stream/outbox.py").is_file()
+    assert "bindings.append(writer_provider())" in (base / "bootstrap/container.py").read_text()
+    relay = base / "bootstrap/stream.py"
     assert "create_transport(stream)" in relay.read_text()
-    assert "orders.bootstrap.relay:create_app --factory" in (base / "cli/Procfile").read_text()
+    processes = (base / "cli/Procfile").read_text()
+    assert "orders.bootstrap.stream:create_relay --factory" in processes
     assert not plan_add(root, entries)
     assert not doctor(root)
     relay.unlink()
-    assert "Missing bootstrap/relay.py." in doctor(root)
+    assert "Missing create_relay in bootstrap/stream.py." in doctor(root)
+
+
+def test_enabling_results_preserves_the_faststream_relay(tmp_path: Path) -> None:
+    root = create_project("orders", tmp_path / "demo")
+    runner = CliRunner()
+    for args in (
+        ["integration", "db", "faststream-nats"],
+        ["outbox"],
+        ["tasks", "faststream", "--broker", "nats", "--results", "redis"],
+    ):
+        result = runner.invoke(main, ["add", *args, "--path", str(root)])
+        assert result.exit_code == 0, result.output
+    worker = (root / "src/orders/bootstrap/stream.py").read_text()
+    assert worker.count("def create_relay(") == 1
+    assert "ResultMiddleware" in worker
+    assert not doctor(root)

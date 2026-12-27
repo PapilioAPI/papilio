@@ -5,15 +5,15 @@ from aiogram import Bot
 from aiogram.client.session.aiohttp import AiohttpSession
 from pydantic import AnyHttpUrl, SecretStr, ValidationError
 
-from $package.bootstrap.bot import poll
-from $package.bootstrap.scope import command_scope
+from $package.bootstrap import bot as bot_runtime
+from $package.bootstrap.cli import command_scope
 from $package.bootstrap.config import Config
-from $package.platform.aiogram.providers import AiogramConfig, BotFactory, build_dispatcher
+from $package.platform.bot.providers import AiogramConfig, BotFactory, build_dispatcher
 
 
 @pytest.mark.anyio
 async def test_runtime_bots_need_no_configured_token() -> None:
-    async with command_scope(Config(aiogram=AiogramConfig())) as scope:
+    async with command_scope(Config(bot=AiogramConfig())) as scope:
         bots = await scope.get(BotFactory)
         first = SecretStr(f"1:{token_urlsafe()}")
         second = SecretStr(f"2:{token_urlsafe()}")
@@ -34,10 +34,10 @@ async def test_runtime_bots_need_no_configured_token() -> None:
 @pytest.mark.anyio
 async def test_single_bot_is_scoped_and_closed(monkeypatch: pytest.MonkeyPatch) -> None:
     token = f"3:{token_urlsafe()}"
-    monkeypatch.setenv("PAPILIO_AIOGRAM__TOKEN", token)
-    monkeypatch.setenv("PAPILIO_AIOGRAM__PLATFORM", "bale")
+    monkeypatch.setenv("PAPILIO_BOT__TOKEN", token)
+    monkeypatch.setenv("PAPILIO_BOT__PLATFORM", "bale")
     config = Config()
-    assert config.aiogram is not None
+    assert config.bot is not None
     assert token not in repr(config)
     assert token not in config.model_dump_json()
     async with command_scope(config) as scope:
@@ -65,7 +65,24 @@ async def test_custom_server_is_explicit() -> None:
 
 @pytest.mark.anyio
 async def test_polling_requires_an_explicit_token(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("PAPILIO_AIOGRAM__TOKEN", raising=False)
-    monkeypatch.setattr("$package.bootstrap.bot.load_config", lambda: Config(aiogram=AiogramConfig()))
-    with pytest.raises(SystemExit, match="PAPILIO_AIOGRAM__TOKEN"):
-        await poll()
+    monkeypatch.delenv("PAPILIO_BOT__TOKEN", raising=False)
+    monkeypatch.setattr(bot_runtime, "load_config", lambda: Config(bot=AiogramConfig()))
+    with pytest.raises(SystemExit, match="PAPILIO_BOT__TOKEN"):
+        await bot_runtime.poll()
+
+
+@pytest.mark.anyio
+async def test_named_bots_are_independent() -> None:
+    options = AiogramConfig.model_validate(
+        {
+            "bots": {
+                "first": {"token": f"5:{token_urlsafe()}"},
+                "second": {"token": f"6:{token_urlsafe()}", "platform": "bale"},
+            }
+        }
+    )
+    async with command_scope(Config(bot=options)) as scope:
+        first = await scope.get(Bot, component="first")
+        second = await scope.get(Bot, component="second")
+        assert (first.id, second.id) == (5, 6)
+        assert first.session is not second.session

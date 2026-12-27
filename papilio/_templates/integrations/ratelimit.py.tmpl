@@ -1,13 +1,23 @@
+from typing import Literal
+
+from dishka import AsyncContainer
 from fastapi import FastAPI
 from papilio_api.fastapi.middleware import MemoryLimit
+from pydantic import BaseModel, Field
+$imports
 
-from .config import RateLimitConfig as RateLimitConfig
+class RateLimitConfig(BaseModel):
+    backend: Literal["memory", "redis"] = "memory"
+    quota: str | None = Field(default="60/minute", min_length=1)
+    prefix: str | None = Field(default=None, min_length=1)
 
 
-def setup(app: FastAPI, options: RateLimitConfig | None) -> None:
+def setup_ratelimit(
+    app: FastAPI, options: RateLimitConfig | None, container: AsyncContainer
+) -> None:
     if options is None:
         app.add_middleware(MemoryLimit, enabled=False)
-        return
-    if options.backend != "memory":
-        raise ValueError("Shared quotas require papilio add ratelimit redis and enabled Redis.")
-    app.add_middleware(MemoryLimit, quota=options.quota)
+    elif options.backend == "memory":
+        app.add_middleware(MemoryLimit, quota=options.quota)
+    else:
+$redis

@@ -6,10 +6,10 @@ from httpx import ASGITransport, AsyncClient
 from papilio_api.ratelimit import rate_limit
 from pydantic import SecretStr
 
-from $package.bootstrap.config import Config
-from $package.platform.ratelimit.providers import RateLimitConfig
-from $package.platform.redis.providers import RedisConfig
 from $package.bootstrap.api import create_app
+from $package.bootstrap.config import Config
+from $package.platform.api.ratelimit import RateLimitConfig
+from $package.platform.redis.providers import RedisConfig
 
 
 @pytest.mark.anyio
@@ -51,7 +51,6 @@ async def test_route_quota_is_shared_without_a_global_quota() -> None:
         @app.get("/probe")
         async def probe() -> str:
             return "ok"
-
 
         @app.get("/reports")
         @rate_limit("1/minute")

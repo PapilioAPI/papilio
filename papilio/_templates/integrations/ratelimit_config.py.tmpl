@@ -1,9 +1,0 @@
-from typing import Literal
-
-from pydantic import BaseModel, Field
-
-
-class RateLimitConfig(BaseModel):
-    backend: Literal["memory", "redis"] = "memory"
-    quota: str | None = Field(default="60/minute", min_length=1)
-    prefix: str | None = Field(default=None, min_length=1)

@@ -4,9 +4,9 @@ from httpx import ASGITransport, AsyncClient
 from papilio_api.fastapi import Controller, get
 from papilio_api.ratelimit import rate_limit
 
-from $package.bootstrap.config import Config
-from $package.platform.ratelimit.providers import RateLimitConfig
 from $package.bootstrap.api import create_app
+from $package.bootstrap.config import Config
+from $package.platform.api.ratelimit import RateLimitConfig
 
 
 @pytest.mark.anyio
@@ -63,6 +63,7 @@ async def test_controller_limit_is_shared_across_path_values() -> None:
     ):
         assert (await client.get("/reports/one")).status_code == 200
         assert (await client.get("/reports/two")).status_code == 429
+
 
 @pytest.mark.anyio
 async def test_null_config_disables_limits() -> None:

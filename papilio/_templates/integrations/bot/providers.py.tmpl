@@ -8,7 +8,7 @@ from dishka import Provider, Scope
 from pydantic import AnyHttpUrl, SecretStr
 
 from .config import AiogramConfig as AiogramConfig
-from .config import Platform
+from .config import NamedBot, Platform
 
 
 @dataclass(frozen=True, slots=True)
@@ -33,11 +33,11 @@ def build_dispatcher() -> Dispatcher:
     return Dispatcher()
 
 
-def provider(options: AiogramConfig) -> Provider:
+def provider(options: AiogramConfig | NamedBot, component: str = "") -> Provider:
     def factory() -> BotFactory:
         return BotFactory(options.custom_api_base)
 
-    bindings = Provider(scope=Scope.APP)
+    bindings = Provider(scope=Scope.APP, component=component)
     bindings.provide(factory)
     token = options.token
     if token is not None:

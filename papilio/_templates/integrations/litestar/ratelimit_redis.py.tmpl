@@ -1,0 +1,25 @@
+        middleware.append(redis_middleware(options, container, options.prefix or title))
+
+
+def redis_middleware(
+    options: RateLimitConfig, container: AsyncContainer, prefix: str
+) -> Middleware:
+    from papilio_api.litestar.middleware import RedisLimit
+    from papilio_redis import Client
+
+    def wrap(app: ASGIApp) -> ASGIApp:
+        limiter: ASGIApp | None = None
+
+        async def dispatch(scope: Scope, receive: Receive, send: Send) -> None:
+            nonlocal limiter
+            if scope["type"] != "http":
+                await app(scope, receive, send)
+                return
+            if limiter is None:
+                db = await container.get(Client[bytes])
+                limiter = RedisLimit(db=db, quota=options.quota, prefix=prefix)(app)
+            await limiter(scope, receive, send)
+
+        return dispatch
+
+    return wrap

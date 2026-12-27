@@ -5,9 +5,9 @@ import pytest
 from typer.testing import CliRunner
 
 from papilio.cli import main
-from papilio.cli.new import create_project
-from papilio.cli.project import doctor
-from papilio.cli.task_recipes import BROKERS, Broker
+from papilio.integrations.tasks._brokers import BROKERS, Broker
+from papilio.project._create import create_project
+from papilio.project._manifest import doctor
 
 
 @pytest.mark.parametrize(
@@ -70,7 +70,7 @@ def test_add_results_to_existing_named_worker_preserves_settings(tmp_path: Path)
     result = runner.invoke(main, with_results)
     assert result.exit_code == 0, result.output
     assert "4555" in config.read_text()
-    assert "orders:faststream_reports" in config.read_text()
+    assert "orders:stream_reports" in config.read_text()
     assert not doctor(root)
     assert runner.invoke(main, command).exit_code == 0
     assert "results:" in config.read_text()
@@ -91,7 +91,7 @@ def test_enable_results_preserves_custom_worker(tmp_path: Path) -> None:
     runner = CliRunner()
     command = ["add", "tasks", "taskiq", "--broker", "nats", "--path", str(root)]
     assert runner.invoke(main, command).exit_code == 0
-    worker = root / "src/orders/bootstrap/taskiq.py"
+    worker = root / "src/orders/bootstrap/tasks.py"
     worker.write_text(worker.read_text() + "\n# Custom startup hook\n")
     before = {path: path.read_bytes() for path in root.rglob("*") if path.is_file()}
 

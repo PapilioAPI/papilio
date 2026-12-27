@@ -1,28 +1,27 @@
-from dishka import AsyncContainer
-from fastapi import FastAPI
-from papilio_api.fastapi.middleware import RedisLimit
-from papilio_redis import Client
-from starlette.types import ASGIApp, Receive, Scope, Send
+        app.add_middleware(
+            redis_middleware,
+            options=options,
+            container=container,
+            prefix=options.prefix or app.title,
+        )
 
-from .config import RateLimitConfig
 
+def redis_middleware(
+    app: ASGIApp, *, options: RateLimitConfig, container: AsyncContainer, prefix: str
+) -> ASGIApp:
+    from papilio_api.fastapi.middleware import RedisLimit
+    from papilio_redis import Client
 
-def setup(app: FastAPI, options: RateLimitConfig, container: AsyncContainer) -> None:
-    prefix = options.prefix or app.title
+    limiter: RedisLimit | None = None
 
-    def middleware(inner: ASGIApp) -> ASGIApp:
-        limiter: ASGIApp | None = None
+    async def dispatch(scope: Scope, receive: Receive, send: Send) -> None:
+        nonlocal limiter
+        if scope["type"] != "http":
+            await app(scope, receive, send)
+            return
+        if limiter is None:
+            db = await container.get(Client[bytes])
+            limiter = RedisLimit(app, quota=options.quota, db=db, prefix=prefix)
+        await limiter(scope, receive, send)
 
-        async def dispatch(scope: Scope, receive: Receive, send: Send) -> None:
-            nonlocal limiter
-            if scope["type"] != "http":
-                await inner(scope, receive, send)
-                return
-            if limiter is None:
-                db = await container.get(Client[bytes])
-                limiter = RedisLimit(inner, quota=options.quota, db=db, prefix=prefix)
-            await limiter(scope, receive, send)
-
-        return dispatch
-
-    app.add_middleware(middleware)
+    return dispatch

@@ -2,8 +2,8 @@ $imports
 
 from ..platform.$instance.providers import build
 from .config import load_config
+from .container import providers
 from .discovery import feature_modules
-from .providers import providers
 
 
 def create_app() -> FastStream:

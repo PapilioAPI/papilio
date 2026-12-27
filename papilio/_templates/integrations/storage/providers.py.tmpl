@@ -1,0 +1,47 @@
+from collections.abc import AsyncGenerator, Generator
+
+from dishka import AsyncContainer, Provider, Scope
+from papilio_files.storage.aio import Storage
+from papilio_files.storage.aio.dishka import StorageProvider
+
+from .config import S3Config, StorageConfig
+
+
+def s3_provider(name: str, config: S3Config) -> Provider:
+    from papilio_files.storage.s3.aio import S3Storage
+
+    async def open_storage() -> AsyncGenerator[S3Storage]:
+        async with S3Storage.connect(config.bucket, **config.options) as store:
+            yield store
+
+    bindings = Provider(scope=Scope.APP, component=name)
+    bindings.provide(open_storage)
+    bindings.alias(S3Storage, provides=Storage)
+    return bindings
+
+
+def providers(config: StorageConfig) -> Generator[Provider]:
+    for name, destination in config.root.items():
+        if destination.driver == "local":
+            from papilio_files.storage.local.aio import LocalStorage
+
+            yield StorageProvider(LocalStorage(destination.root), component=name)
+        else:
+            yield s3_provider(name, destination)
+
+
+async def check(scope: AsyncContainer) -> bool:
+    config = await scope.get(StorageConfig)
+    for name, destination in config.root.items():
+        if destination.driver == "local":
+            from papilio_files.storage.local.aio import LocalDir
+
+            if not await LocalDir(destination.root).exists():
+                return False
+        else:
+            from papilio_files.storage.s3.aio import Buckets, S3Storage
+
+            store = await scope.get(S3Storage, component=name)
+            if not await Buckets(store.native).exists(store.bucket):
+                return False
+    return bool(config.root)

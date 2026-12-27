@@ -1,11 +1,10 @@
-from dishka import make_async_container
 from papilio_tasks.taskiq.dependencies.dishka import TaskiqProvider, setup_dishka
 from taskiq import AsyncBroker, TaskiqEvents, TaskiqScheduler, TaskiqState
 
 from ..platform.$instance.providers import build
 from .config import load_config
+from .container import create_container
 from .discovery import feature_modules
-from .providers import providers
 
 
 def create_broker() -> AsyncBroker:
@@ -14,11 +13,10 @@ def create_broker() -> AsyncBroker:
         raise ValueError("Enable $instance$enabled before starting its worker.")
 
     discovery = settings.discovery
-    modules = feature_modules(discovery.roots, discovery.providers, "taskiq")
-    app = build(settings.$instance, tuple(modules["taskiq"])$redis)
+    modules = feature_modules(discovery.roots, discovery.providers, "tasks")
+    app = build(settings.$instance, tuple(modules["tasks"])$redis)
     broker = app.create_broker()
-    bindings = providers(settings, modules[discovery.providers])
-    container = make_async_container(*bindings, TaskiqProvider())
+    container = create_container(settings, modules[discovery.providers], TaskiqProvider())
     setup_dishka(container, broker)
 
     @broker.on_event(TaskiqEvents.WORKER_SHUTDOWN)
@@ -33,6 +31,6 @@ def create_scheduler() -> TaskiqScheduler:
     if settings.$instance is None$required:
         raise ValueError("Enable $instance$enabled before starting its scheduler.")
 
-    modules = feature_modules(settings.discovery.roots, "taskiq")
-    app = build(settings.$instance, tuple(modules["taskiq"])$redis)
+    modules = feature_modules(settings.discovery.roots, "tasks")
+    app = build(settings.$instance, tuple(modules["tasks"])$redis)
     return app.create_scheduler()

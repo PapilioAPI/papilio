@@ -1,0 +1,42 @@
+from collections.abc import AsyncGenerator
+from pathlib import Path
+
+import pytest
+from papilio_files.storage.aio import Storage
+
+from $package.bootstrap.cli import command_scope
+from $package.bootstrap.config import Config
+from $package.platform.storage.config import LocalConfig, StorageConfig
+
+
+@pytest.mark.anyio
+async def test_named_stores_are_isolated(tmp_path: Path) -> None:
+    destinations = {}
+    for name in ("first", "second"):
+        root = tmp_path / name
+        root.mkdir()
+        destinations[name] = LocalConfig(driver="local", root=root)
+    settings = Config(storage=StorageConfig(destinations))
+
+    async def content() -> AsyncGenerator[bytes]:
+        yield b"test"
+
+    async with command_scope(settings) as scope:
+        store = await scope.get(Storage, component="first")
+        await store.write("example", content())
+        assert (tmp_path / "first/example").read_bytes() == b"test"
+        assert not (tmp_path / "second/example").exists()
+
+
+@pytest.mark.anyio
+async def test_storage_probe_never_creates_directories(tmp_path: Path) -> None:
+    from $package.platform.storage.providers import check
+
+    root = tmp_path / "store"
+    local = LocalConfig(driver="local", root=root)
+    settings = Config(storage=StorageConfig({"primary": local}))
+    async with command_scope(settings) as scope:
+        assert not await check(scope)
+        assert not root.exists()
+        root.mkdir()
+        assert await check(scope)

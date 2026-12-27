@@ -1,0 +1,5 @@
+from pydantic import BaseModel, PositiveInt
+
+
+class SecurityConfig(BaseModel):
+    password_workers: PositiveInt

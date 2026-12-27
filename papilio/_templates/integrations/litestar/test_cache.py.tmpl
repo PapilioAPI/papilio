@@ -1,0 +1,28 @@
+import pytest
+from litestar.testing import AsyncTestClient
+from papilio_api.litestar import get
+from papilio_cache import cache
+
+from $package.bootstrap.api import create_app
+from $package.bootstrap.config import Config
+from $package.platform.cache.config import CacheConfig
+
+
+@pytest.mark.anyio
+async def test_request_cache() -> None:
+    calls = 0
+
+    @cache.cached
+    async def read() -> int:
+        nonlocal calls
+        calls += 1
+        return calls
+
+    @get("/probe")
+    async def probe() -> int:
+        return await read()
+
+    app = create_app(Config(cache=CacheConfig()), extra_routers=[probe])
+    async with AsyncTestClient(app=app) as client:
+        assert (await client.get("/probe")).json() == 1
+        assert (await client.get("/probe")).json() == 1

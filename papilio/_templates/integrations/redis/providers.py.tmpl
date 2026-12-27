@@ -1,4 +1,4 @@
-from dishka import Provider
+from dishka import AsyncContainer, Provider
 from papilio_redis import Client
 from papilio_redis.dishka import ClientProvider
 from papilio_redis.options import ClientOptions
@@ -17,3 +17,9 @@ def provider(options: RedisConfig) -> Provider:
     url = options.url.get_secret_value()
     client = Client.from_url(url, **connection)
     return ClientProvider(client, check=options.check)
+
+
+async def check(scope: AsyncContainer) -> bool:
+    client = await scope.get(Client[bytes])
+    result = await client.ping()
+    return bool(result)
