@@ -25,7 +25,8 @@ class Broker:
 
     @property
     def instance(self) -> str:
-        return f"{self.engine}_{self.name}" if self.name else self.engine
+        role = {"taskiq": "tasks", "faststream": "stream"}.get(self.engine, self.engine)
+        return f"{role}_{self.name}" if self.name else role
 
     @property
     def router(self) -> str:
@@ -155,7 +156,10 @@ def broker_for(key: str) -> Broker | None:
 
 def integration_name(key: str) -> str:
     broker = broker_for(key)
-    return broker.instance if broker else key
+    if broker:
+        return broker.instance
+    name = key.removeprefix("platform-")
+    return {"aiogram": "bot", "elasticsearch": "es"}.get(key, name)
 
 
 def _template(name: str) -> Template:
@@ -260,6 +264,21 @@ def _async_imports(broker: Broker) -> str:
     return stdlib
 
 
+def _signatures(broker: Broker, task_results: bool, provider_args: str) -> tuple[str, str]:
+    arguments = f"options: {broker.config}, modules: tuple[str, ...]"
+    if task_results:
+        arguments += ", redis: RedisConfig | None = None"
+    if task_results or broker.key == "taskiq-nats-jetstream":
+        arguments = f"\n    {arguments}\n"
+    parameters = f"options: {broker.config}"
+    if broker.engine != "faststream":
+        parameters += ", modules: tuple[str, ...]"
+    parameters += provider_args
+    if len(parameters) + len("def provider() -> Provider:") > 100:
+        parameters = f"\n    {parameters}\n"
+    return arguments, parameters
+
+
 def adapter(broker: Broker, section: str) -> str:
     construct = _construct(broker)
     factory = ""
@@ -323,11 +342,7 @@ def adapter(broker: Broker, section: str) -> str:
             kind = "capo" if broker.transport == "sqs" else "aio"
             imports.append(f"from {broker.module}.{kind} import SQSBroker, SQSQueue")
     imports.append("from papilio_tools.discovery import get, load_modules")
-    arguments = f"options: {broker.config}, modules: tuple[str, ...]"
-    if task_results:
-        arguments += ", redis: RedisConfig | None = None"
-    if task_results or broker.key == "taskiq-nats-jetstream":
-        arguments = f"\n    {arguments}\n"
+    arguments, parameters = _signatures(broker, task_results, provider_args)
     transport, *dependencies = imports
     dependencies.sort()
     headers = "\n".join([transport, *dependencies])
@@ -344,7 +359,7 @@ def adapter(broker: Broker, section: str) -> str:
             arguments=arguments,
             local_imports=local_imports,
             runtime="\nfrom .runtime import TaskRuntime" if broker.engine == "celery" else "",
-            provider_args=provider_args,
+            parameters=parameters,
             construct=construct,
             section=section,
             router=broker.router,
@@ -414,11 +429,15 @@ def process_source(broker: Broker) -> str:
 def processes(package: str, broker: Broker) -> dict[str, str]:
     engine = broker.engine
     target = f"{package}.bootstrap.{broker.instance}"
-    process = f"{engine}-{broker.name}" if broker.name else engine
+    process = broker.instance.replace("_", "-")
     if engine == "taskiq":
         return {
-            process: f"papilio-tasks broker run {target}:create_broker",
-            f"{process}-beat": f"papilio-tasks scheduler beat {target}:create_scheduler",
+            process.replace(
+                "tasks", "worker", 1
+            ): f"papilio-tasks broker run {target}:create_broker",
+            process.replace(
+                "tasks", "scheduler", 1
+            ): f"papilio-tasks scheduler beat {target}:create_scheduler",
         }
     if engine == "celery":
         return {

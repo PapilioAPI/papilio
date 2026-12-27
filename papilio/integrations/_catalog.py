@@ -1,7 +1,7 @@
 from dataclasses import dataclass, replace
 from typing import Literal
 
-from .task_recipes import BROKERS, ENGINES, broker_for
+from papilio.integrations.tasks._brokers import BROKERS, ENGINES, broker_for
 
 Mode = Literal["bundled", "dependency", "recipe"]
 
@@ -104,7 +104,7 @@ _PACKAGES = (
     *_extras(
         "api",
         "papilio-api",
-        ">=0.1.4,<0.2",
+        ">=0.5.0,<0.6",
         (
             "rate-limit",
             "rate-limit-redis",
@@ -321,12 +321,55 @@ _PACKAGES = (
             "celery-pydantic",
         ),
     ),
+    *_extras(
+        "files",
+        "papilio-files",
+        ">=0.1.0,<1",
+        (
+            "remote",
+            "sftp",
+            "sftp-aio",
+            "vips",
+            "ocr",
+            "pdf-edit",
+            "sign",
+            "sound",
+            "local",
+            "local-aio",
+            "s3",
+            "s3-aio",
+            "archive",
+            "audio",
+            "video",
+            "docx",
+            "xlsx",
+            "pptx",
+            "document",
+            "image",
+            "watch",
+            "media",
+            "render",
+            "pdf",
+            "all",
+            "crypto",
+            "dishka",
+        ),
+    ),
+    Capability(
+        "db",
+        "postgres",
+        "papilio-db[sqlalchemy-dishka,sqlalchemy-alembic]>=6.0.2,<7",
+        "SQLAlchemy with the async PostgreSQL driver.",
+        "recipe",
+        "db",
+    ),
     Capability("cli", "rich", "papilio-cli>=0.2.0,<0.3", "Papilio terminal presentation."),
     *_extras("cli", "papilio-cli", ">=0.2.0,<0.3", ("click", "dishka")),
 )
 
 
 _WIRED = {
+    ("security", "passwords-dishka"): "security",
     ("search", "elasticsearch"): "elasticsearch",
     ("search", "typesense"): "typesense",
     ("vector", "qdrant"): "qdrant",
@@ -379,7 +422,7 @@ CATALOG = (
         Capability(
             "api",
             "auth",
-            "papilio-api[fastapi-dishka]>=0.5.0,<0.6",
+            "papilio-api[fastapi-dishka]>=0.5.1,<0.6",
             "Register an optional AuthStore.",
             "recipe",
             "auth",
@@ -387,15 +430,36 @@ CATALOG = (
         Capability(
             "tasks",
             "outbox",
-            "papilio-tasks[faststream-outbox-postgresql]>=4.2.0,<5",
+            "papilio-tasks[faststream-outbox-postgresql-dishka]>=4.2.0,<5",
             "Bind a PostgreSQL outbox to FastStream.",
             "recipe",
             "outbox",
         ),
     )
+    + (
+        Capability(
+            "storage",
+            "local",
+            "papilio-files[local-aio,dishka]>=0.1,<1",
+            "Local disk.",
+            "recipe",
+            "storage",
+        ),
+        Capability(
+            "storage",
+            "s3",
+            "papilio-files[s3-aio,dishka]>=0.1,<1",
+            "S3 compatible storage.",
+            "recipe",
+            "storage",
+        ),
+    )
     + tuple(_task_entry(key) for key in (*_TASK_DEFAULTS, *BROKERS))
 )
-_INTEGRATIONS = {entry.integration: entry for entry in CATALOG if entry.integration}
+_INTEGRATIONS: dict[str, Capability] = {}
+for _entry in CATALOG:
+    if _entry.integration:
+        _INTEGRATIONS.setdefault(_entry.integration, _entry)
 _INTEGRATIONS.update({engine: _task_entry(engine) for engine in ENGINES})
 
 
@@ -463,6 +527,51 @@ def _select_worker(
     return (entry,)
 
 
+def _custom_platform(name: str) -> tuple[Capability, ...]:
+    from papilio.apps._files import app_names
+
+    _, module = app_names(name)
+    if module.startswith(("tasks_", "stream_", "celery_", "model_")):
+        raise ValueError(f"Reserved platform name: {module}")
+    if module in {
+        *_INTEGRATIONS,
+        *ENGINES,
+        "api",
+        "es",
+        "bot",
+        "stream",
+        "tasks",
+        "storage",
+        "discovery",
+        "name",
+        "model_config",
+        "cache_redis",
+        "run",
+        "security",
+        "http",
+    }:
+        raise ValueError(f"Reserved platform name: {module}")
+    return (Capability("platform", module, "", "Custom platform", "recipe", f"platform-{module}"),)
+
+
+def _aliases(group: str, names: list[str]) -> tuple[str, list[str]]:
+    if group == "security" and names == ["passwords"]:
+        names = ["passwords-dishka"]
+    if group == "es" and not names:
+        group, names = "search", ["elasticsearch"]
+    if group == "stream":
+        group = "tasks"
+        if names != ["outbox"]:
+            names = ["faststream-" + name for name in names] or ["faststream"]
+    elif group == "tasks" and len(names) == 1 and f"taskiq-{names[0]}" in BROKERS:
+        names = [f"taskiq-{names[0]}"]
+    elif group == "api" and names[:1] == ["ratelimit"]:
+        group, names = "ratelimit", names[1:]
+    elif group == "bot" and names in ([], ["aiogram"]):
+        group, names = "integration", ["aiogram"]
+    return group, names
+
+
 def select(
     group: str,
     names: list[str],
@@ -471,6 +580,11 @@ def select(
     instance: str | None = None,
     results: str | None = None,
 ) -> tuple[Capability, ...]:
+    if group == "platform":
+        if len(names) != 1 or broker or instance or results:
+            raise ValueError("Usage: papilio add platform NAME")
+        return _custom_platform(names[0])
+    group, names = _aliases(group, names)
     group, names = _options(group, names, broker)
     if broker is not None:
         names = [_broker_option(group, names, broker)]
@@ -485,6 +599,12 @@ def select(
     chosen = tuple(by_name[name] for name in dict.fromkeys(names))
     if instance is not None or results is not None:
         return _select_worker(chosen, instance, results)
+    return _with_backend(group, names, by_name, chosen)
+
+
+def _with_backend(
+    group: str, names: list[str], by_name: dict[str, Capability], chosen: tuple[Capability, ...]
+) -> tuple[Capability, ...]:
     backends = {"memory", "redis", "layered"}.intersection(names)
     if group == "ratelimit" and "redis" in names:
         if len(backends) > 1:

@@ -4,9 +4,9 @@ from pathlib import Path
 from subprocess import run
 from sys import executable
 
-from .features import app_names
-from .layouts import Layout
-from .project import read_starter
+from papilio.apps._files import app_names
+from papilio.project._layout import Layout
+from papilio.project._manifest import read_starter
 
 
 class CheckTool(StrEnum):

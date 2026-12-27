@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from os import getenv
 from pathlib import Path
 
-from .layouts import Layout
+from papilio.project._layout import Layout
 
 _ENTRIES = {
     "codex": "AGENTS.md",

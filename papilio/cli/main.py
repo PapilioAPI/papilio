@@ -1,7 +1,7 @@
 from importlib.metadata import version
 from pathlib import Path
 from subprocess import CalledProcessError
-from typing import Annotated, Never
+from typing import Annotated, Literal, Never
 
 import typer
 from papilio_cli import Terminal
@@ -9,17 +9,18 @@ from papilio_cli.output import table
 from ruamel.yaml.error import YAMLError
 from tomlkit.exceptions import ParseError
 
+from papilio._internal._changes import apply_changes
+from papilio.agents._install import agent_actions, agent_files, new_agents
+from papilio.apps._create import plan_app
+from papilio.apps._files import write_new_files
+from papilio.integrations._catalog import capabilities, select
+from papilio.project._create import create_project
+from papilio.project._layout import Layout
+from papilio.project._manifest import doctor, plan_add, read_starter
+from papilio.project._reset import plan_reset, reset_platform
+
 from ._display import installation
-from .agents import agent_actions, agent_files, new_agents
-from .apps import plan_app
-from .catalog import capabilities, select
-from .changes import apply_changes
-from .features import write_new_files
-from .layouts import Layout
-from .new import create_project
-from .project import doctor, plan_add, read_starter
 from .quality import CheckTool, check_commands, check_paths, project_python, run_checks
-from .reset import plan_reset, reset_platform
 from .tools import DevelopmentTool, install_tools, plan_tool_groups, run_tool
 
 app = typer.Typer(no_args_is_help=True, pretty_exceptions_show_locals=False)
@@ -42,6 +43,7 @@ def root(
 def new(
     name: str,
     path: Annotated[Path | None, typer.Option(help="Destination directory.")] = None,
+    api: Annotated[Literal["fastapi", "litestar"], typer.Option()] = "fastapi",
     layout: Annotated[Layout, typer.Option(help="Project architecture.")] = Layout.MODULAR,
     agents: Annotated[
         list[str] | None,
@@ -55,7 +57,7 @@ def new(
     """Create a Papilio project."""
     try:
         selected = new_agents(agents, disabled=no_agents)
-        project = create_project(name, path, layout, agents=selected)
+        project = create_project(name, path, layout, agents=selected, api=api)
     except (ValueError, OSError) as exc:
         _failed(exc)
     Terminal().out.print(f"Created {project}", markup=False, highlight=False, style="green")

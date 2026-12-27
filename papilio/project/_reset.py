@@ -6,8 +6,11 @@ from pathlib import Path
 from shutil import copy2
 from string import Template
 from tempfile import mkdtemp
+from tomllib import loads
 
-from .project import read_starter
+from papilio.integrations._bootstrap import integration_sources
+from papilio.integrations._install import read_selection
+from papilio.project._manifest import read_starter
 
 
 def _templates(source: Traversable, prefix: Path) -> dict[Path, Traversable]:
@@ -25,8 +28,8 @@ def _templates(source: Traversable, prefix: Path) -> dict[Path, Traversable]:
 def plan_reset(root: Path, selected: Sequence[Path]) -> dict[Path, str]:
     starter = read_starter(root)
     platform = root / "src" / starter.package
-    if not (platform / "bootstrap/integrations.py").is_file():
-        raise ValueError("Compare bootstrap/integrations.py with a fresh project before resetting.")
+    if not (platform / "bootstrap/discovery.py").is_file():
+        raise ValueError("Compare bootstrap/discovery.py with a fresh project before resetting.")
     source = files("papilio").joinpath("_templates", "modular", "project")
     templates: dict[Path, Traversable] = {}
     for folder in ("platform", "bootstrap", "cli"):
@@ -44,7 +47,18 @@ def plan_reset(root: Path, selected: Sequence[Path]) -> dict[Path, str]:
         "layout": starter.layout.value,
         "api_section": starter.layout.api_section,
         "cli_owner": starter.layout.cli_owner,
+        "section_depth": "1" if starter.layout.value == "modular" else "0",
     }
+    manifest = (root / "pyproject.toml").read_text(encoding="utf-8")
+    config = loads(manifest)
+    selected_keys = read_selection(config["tool"]["papilio"])
+    api = config["tool"]["papilio"].get("api", "fastapi")
+    if api == "litestar":
+        templates[Path("bootstrap/api.py")] = files("papilio").joinpath(
+            "_templates", "integrations", "litestar", "api.py.tmpl"
+        )
+    for parts in integration_sources(selected_keys, api).values():
+        values.update(parts)
     changes: dict[Path, str] = {}
     for relative in dict.fromkeys(selected or tuple(templates)):
         path = platform / relative

@@ -1,8 +1,8 @@
 from pathlib import Path
 
-from .features import app_names
-from .layouts import Layout
-from .project import read_starter
+from papilio.apps._files import app_names
+from papilio.project._layout import Layout
+from papilio.project._manifest import read_starter
 
 
 def plan_app(root: Path, name: str) -> dict[Path, str]:
@@ -17,12 +17,12 @@ def plan_app(root: Path, name: str) -> dict[Path, str]:
         _check_conflict(base, root)
         sibling = base.with_suffix(".py")
         _check_conflict(sibling, root)
-        sections = ("api", "contracts", "domain", "infra", "services")
+        sections = ("api", "contracts", "domain", "services")
         changes = {base / section / "__init__.py": "" for section in sections}
         changes[base / "__init__.py"] = ""
         changes[base / "providers.py"] = ""
     else:
-        sections = ("api", "contracts", "domain", "infra", "services", "providers")
+        sections = ("api", "contracts", "domain", "services", "providers")
         if layout is Layout.MVC:
             sections = ("controllers", "contracts", "models", "services", "providers", "views")
         changes = {apps / section / f"{module}.py": "" for section in sections}

@@ -7,10 +7,11 @@ from re import fullmatch
 from string import Template
 from sys import stdlib_module_names
 
-from .agents import agent_files
-from .features import write_new_files
-from .integrations import integration_sources
-from .layouts import Layout
+from papilio.agents._install import agent_files
+from papilio.apps._files import write_new_files
+from papilio.integrations._bootstrap import integration_sources
+from papilio.integrations._install import template
+from papilio.project._layout import Layout
 
 
 def project_names(name: str) -> tuple[str, str]:
@@ -33,7 +34,10 @@ def create_project(
     layout: Layout = Layout.MODULAR,
     *,
     agents: Sequence[str] = (),
+    api: str = "fastapi",
 ) -> Path:
+    if api not in ("fastapi", "litestar"):
+        raise ValueError(f"Unknown API backend: {api}")
     slug, package = project_names(name)
     target = Path(slug) if path is None else path
     target = target.absolute()
@@ -43,15 +47,25 @@ def create_project(
     sources = files("papilio").joinpath("_templates")
     values = {
         "project": slug,
+        "api": api,
+        "openapi": "/schema/openapi.json" if api == "litestar" else "/openapi.json",
         "package": package,
         "layout": layout.value,
         "api_section": layout.api_section,
         "cli_owner": layout.cli_owner,
+        "section_depth": "1" if layout is Layout.MODULAR else "0",
     }
+    for parts in integration_sources([], api).values():
+        values.update(parts)
     template_dir = sources.joinpath("modular")
     changes = _render(template_dir, target, values)
-    for filename, source in integration_sources([]).items():
-        changes[target / "src" / package / "bootstrap" / filename] = source
+    if api == "litestar":
+        changes[target / "src" / package / "bootstrap/api.py"] = template(
+            "litestar/api"
+        ).substitute(values)
+        changes[target / "tests/integration/test_web.py"] = template(
+            "litestar/test_web"
+        ).substitute(values)
     changes[target / "config.yml"] = changes[target / "config.example.yml"]
     changes.update(instructions)
     write_new_files(changes, new_root=target)
@@ -67,7 +81,7 @@ def _render(source: Traversable, target: Path, values: dict[str, str]) -> dict[P
             children = _render(resource, destination, values)
             output.update(children)
             continue
-        destination = target / (".gitignore" if name == "gitignore" else name)
+        destination = target / (f".{name}" if name in {"gitignore", "dockerignore"} else name)
         source_text = resource.read_text(encoding="utf-8")
         template = Template(source_text)
         rendered = template.substitute(values)

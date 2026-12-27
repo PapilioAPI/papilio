@@ -13,18 +13,17 @@ from ruamel.yaml.comments import CommentedMap
 from ruamel.yaml.error import YAMLError
 from tomlkit.items import Array, Table
 
-from .catalog import Capability
-from .integrations import (
+from papilio.integrations._bootstrap import EXTENSIONS, directory_name
+from papilio.integrations._catalog import Capability
+from papilio.integrations._install import (
     DEFAULTS,
-    EXTENSIONS,
-    directory_name,
+    bootstrap_files,
     integration_files,
-    integration_sources,
     merge_selection,
     read_selection,
 )
-from .layouts import Layout
-from .task_recipes import broker_for, has_legacy_worker, integration_name
+from papilio.integrations.tasks._brokers import broker_for, has_legacy_worker, integration_name
+from papilio.project._layout import Layout
 
 
 class _Yaml(Protocol):
@@ -137,8 +136,12 @@ def _config_defaults(package: str, entries: Sequence[Capability]) -> dict[str, d
                     "ttl": 3600,
                     "namespace": f"{package}:{broker.instance}",
                 }
+        elif entry.group == "platform":
+            defaults[entry.name] = {}
         elif key and key not in EXTENSIONS:
-            defaults[key] = dict(DEFAULTS[key])
+            defaults[integration_name(key)] = dict(DEFAULTS[key])
+            if key == "db" and entry.name == "postgres":
+                defaults["db"]["url"] = "postgresql+asyncpg://localhost/" + package
     for entry in entries:
         if entry.group in {"cache", "ratelimit"} and entry.name in ("redis", "layered"):
             defaults[entry.group]["backend"] = entry.name
@@ -172,6 +175,28 @@ def _config_files(root: Path, package: str, entries: Sequence[Capability]) -> di
     return changes
 
 
+def _add_dependencies(
+    dependencies: MutableSequence[str], entries: Sequence[Capability], api: object
+) -> None:
+    for entry in entries:
+        if entry.group == "platform":
+            continue
+        requirement = entry.requirement
+        if api == "litestar" and entry.integration in ("auth", "ratelimit"):
+            requirement = requirement.replace("fastapi-", "litestar-").replace("0.5.1", "0.5.0")
+        target = Requirement(requirement)
+        _add_requirement(dependencies, target, require_version=entry.mode == "recipe")
+        if entry.integration.startswith("celery-"):
+            anyio = Requirement("anyio>=4.0,<5")
+            _add_requirement(dependencies, anyio, require_version=True)
+        if entry.integration == "db":
+            if entry.name == "postgres":
+                postgres = Requirement("asyncpg>=0.30,<1")
+                _add_requirement(dependencies, postgres)
+            sqlite = Requirement("aiosqlite>=0.20,<1")
+            _add_requirement(dependencies, sqlite)
+
+
 def plan_add(root: Path, entries: Sequence[Capability]) -> dict[Path, str]:
     manifest = root / "pyproject.toml"
     original = manifest.read_text(encoding="utf-8")
@@ -182,16 +207,12 @@ def plan_add(root: Path, entries: Sequence[Capability]) -> dict[Path, str]:
 
     changes: dict[Path, str] = {}
     dependencies = _dependencies(project)
-    for entry in entries:
-        target = Requirement(entry.requirement)
-        _add_requirement(dependencies, target, require_version=entry.mode == "recipe")
-        if entry.integration.startswith("celery-"):
-            anyio = Requirement("anyio>=4.0,<5")
-            _add_requirement(dependencies, anyio, require_version=True)
-        if entry.integration == "db":
-            sqlite = Requirement("aiosqlite>=0.20,<1")
-            _add_requirement(dependencies, sqlite)
-
+    api = (
+        project_settings(document)[1].get("api")
+        if "tool" in document and any(entry.integration for entry in entries)
+        else None
+    )
+    _add_dependencies(dependencies, entries, api)
     additions = [entry.integration for entry in entries if entry.integration]
     if additions:
         package, settings = project_settings(document)
@@ -232,6 +253,10 @@ def _check_cache(value: object, redis: object, integrations: Path) -> list[str]:
         return ["config.yml: cache.namespace must be a non-empty string or null."]
     if backend == "memory":
         return []
+    return _check_cache_redis(redis, integrations, backend)
+
+
+def _check_cache_redis(redis: object, integrations: Path, backend: object) -> list[str]:
     if not isinstance(redis, dict) or not (integrations / "redis/providers.py").is_file():
         return ["config.yml: shared cache requires papilio add redis and enabled redis settings."]
     if not (integrations / "cache/redis.py").is_file():
@@ -255,10 +280,10 @@ def _check_settings(name: str, fields: Mapping[str, object]) -> list[str]:
             issues.append("config.yml: grpc.tls must be a boolean.")
     if name == "ratelimit" and fields.get("backend", "memory") not in ("memory", "redis"):
         issues.append("config.yml: ratelimit.backend must be memory or redis.")
-    if name == "aiogram":
+    if name == "bot":
         platform = fields.get("platform", "telegram")
         if platform not in ("telegram", "bale", "custom"):
-            issues.append("config.yml: aiogram.platform must be telegram, bale or custom.")
+            issues.append("config.yml: bot.platform must be telegram, bale or custom.")
     if name == "redis":
         return _check_redis(fields)
     return issues
@@ -337,6 +362,22 @@ def _check_results(key: str, data: Mapping[str, object]) -> list[str]:
     return issues
 
 
+def _check_limits(quota: object, redis: object, integrations: Path) -> list[str]:
+    issues: list[str] = []
+    quota_fields: Mapping[str, object] = (
+        cast(Mapping[str, object], quota) if isinstance(quota, dict) else {}
+    )
+    if quota_fields.get("backend") == "redis":
+        limiter = integrations / "api/ratelimit.py"
+        if (
+            not isinstance(redis, dict)
+            or not limiter.is_file()
+            or "def redis_middleware(" not in limiter.read_text()
+        ):
+            issues.append("Shared quotas require papilio add ratelimit redis and enabled Redis.")
+    return issues
+
+
 def doctor(root: Path) -> list[str]:
     manifest = (root / "pyproject.toml").read_text(encoding="utf-8")
     document = tomlkit.parse(manifest)
@@ -353,22 +394,30 @@ def doctor(root: Path) -> list[str]:
     redis = data.get("redis")
     issues = _check_cache(cache, redis, integrations)
     quota = data.get("ratelimit")
-    quota_fields: Mapping[str, object] = (
-        cast(Mapping[str, object], quota) if isinstance(quota, dict) else {}
-    )
-    if quota_fields.get("backend") == "redis":
-        if not isinstance(redis, dict) or not (integrations / "ratelimit/redis.py").is_file():
-            issues.append("Shared quotas require papilio add ratelimit redis and enabled Redis.")
-    bootstrap_issues = _check_bootstrap(base, selected)
-    issues.extend(bootstrap_issues)
+    quota_issues = _check_limits(quota, redis, integrations)
+    issues.extend(quota_issues)
+    try:
+        bootstrap_files(base, selected, selected)
+    except ValueError as exc:
+        detail = str(exc)
+        issues.append(detail)
     for key in selected:
         if key in EXTENSIONS:
             if not (integrations / EXTENSIONS[key]).is_file():
                 issues.append(f"Missing platform/{EXTENSIONS[key]}.")
-            if key == "outbox" and not (base / "bootstrap/relay.py").is_file():
-                issues.append("Missing bootstrap/relay.py.")
+            worker = base / "bootstrap/stream.py"
+            if key == "outbox" and (
+                not worker.is_file() or "def create_relay(" not in worker.read_text()
+            ):
+                issues.append("Missing create_relay in bootstrap/stream.py.")
             continue
         name = integration_name(key)
+        if name == "ratelimit":
+            if not (integrations / "api/ratelimit.py").is_file():
+                issues.append("Missing platform/api/ratelimit.py.")
+            errors = _check_section(name, data)
+            issues.extend(errors)
+            continue
         folder = integrations / directory_name(name)
         if not (folder / "providers.py").is_file() or not (folder / "config.py").is_file():
             issues.append(
@@ -380,15 +429,6 @@ def doctor(root: Path) -> list[str]:
         issues.extend(missing)
         errors = _check_section(name, data)
         issues.extend(errors)
-    return issues
-
-
-def _check_bootstrap(base: Path, selected: Sequence[str]) -> list[str]:
-    issues: list[str] = []
-    for filename, expected in integration_sources(selected).items():
-        registry = base / "bootstrap" / filename
-        if not registry.is_file() or registry.read_text(encoding="utf-8") != expected:
-            issues.append(f"bootstrap/{filename} does not match the selected integrations.")
     return issues
 
 

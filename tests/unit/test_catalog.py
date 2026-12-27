@@ -1,7 +1,7 @@
 import pytest
 from packaging.requirements import Requirement
 
-from papilio.cli.catalog import capabilities, select
+from papilio.integrations._catalog import capabilities, select
 
 
 def test_tools_distinguish_base_and_extras() -> None:
