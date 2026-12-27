@@ -24,12 +24,16 @@ def _templates(source: Traversable, prefix: Path) -> dict[Path, Traversable]:
 
 def plan_reset(root: Path, selected: Sequence[Path]) -> dict[Path, str]:
     starter = read_starter(root)
-    platform = root / "src" / starter.package / "platform"
-    if not (platform / "installed.py").is_file():
-        raise ValueError("Compare platform/installed.py with a fresh project before resetting.")
-    source = files("papilio").joinpath("_templates", "modular", "project", "platform")
-    prefix = Path()
-    templates = _templates(source, prefix)
+    platform = root / "src" / starter.package
+    if not (platform / "bootstrap/installed.py").is_file():
+        raise ValueError("Compare bootstrap/installed.py with a fresh project before resetting.")
+    source = files("papilio").joinpath("_templates", "modular", "project")
+    templates: dict[Path, Traversable] = {}
+    for folder in ("platform", "bootstrap"):
+        directory = source.joinpath(folder)
+        prefix = Path(folder)
+        entries = _templates(directory, prefix)
+        templates.update(entries)
     unknown = [path for path in selected if path not in templates]
     if unknown:
         paths = ", ".join(str(path) for path in unknown)

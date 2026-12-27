@@ -255,17 +255,14 @@ def _async_imports(broker: Broker) -> str:
         stdlib += "from datetime import timedelta\n"
     if broker.transport == "memory" or broker.engine == "faststream" or broker.results:
         stdlib += "from functools import partial\n"
-    types = "Any, Literal" if broker.results else "Any"
     if broker.results and broker.engine == "faststream" and broker.name:
-        types = "Annotated, Any, Literal"
-    stdlib += f"from typing import {types}\n"
+        stdlib += "from typing import Annotated\n"
     return stdlib
 
 
 def adapter(broker: Broker, section: str) -> str:
     construct = _construct(broker)
     factory = ""
-    result_config = ""
     readers = ""
     local_imports = ""
     provider_args = ""
@@ -287,9 +284,6 @@ def adapter(broker: Broker, section: str) -> str:
             source = construct.strip()
             factory = _faststream_factory(broker, imports)
         if broker.results:
-            result_config = (
-                _template("result-config").substitute(instance=broker.instance) + "\n\n\n"
-            )
             if task_results:
                 imports.extend(
                     [
@@ -299,7 +293,7 @@ def adapter(broker: Broker, section: str) -> str:
                         "from taskiq.serializers import JSONSerializer",
                     ]
                 )
-                local_imports = "\nfrom .redis import RedisConfig"
+                local_imports = "\nfrom ..redis.config import RedisConfig"
                 source = "app = build(options, roots, redis)"
                 provider_args = ", redis: RedisConfig | None"
                 factory = _template("taskiq-results").substitute() + "\n\n\n"
@@ -329,15 +323,14 @@ def adapter(broker: Broker, section: str) -> str:
             kind = "capo" if broker.transport == "sqs" else "aio"
             imports.append(f"from {broker.module}.{kind} import SQSBroker, SQSQueue")
     imports.append("from papilio_tools.discovery import get, load_modules")
-    fields = _config_fields(broker, imports)
-    if broker.results:
-        fields.append("    results: ResultConfig = Field(default_factory=ResultConfig)")
     arguments = f"options: {broker.config}, roots: tuple[str, ...]"
     if task_results:
         arguments += ", redis: RedisConfig | None = None"
     if task_results or broker.key == "taskiq-nats-jetstream":
         arguments = f"\n    {arguments}\n"
-    headers = "\n".join(imports)
+    transport, *dependencies = imports
+    dependencies.sort()
+    headers = "\n".join([transport, *dependencies])
     return (
         _template("app")
         .substitute(
@@ -345,12 +338,11 @@ def adapter(broker: Broker, section: str) -> str:
             imports=headers,
             prefix=broker.prefix,
             config=broker.config,
-            fields="\n".join(fields) or "    pass",
+            extra="from .config import ResultConfig\n" if task_results else "",
             factory=factory,
             generic=generic,
             arguments=arguments,
             local_imports=local_imports,
-            result_config=result_config,
             provider_args=provider_args,
             construct=construct,
             section=section,
@@ -362,10 +354,32 @@ def adapter(broker: Broker, section: str) -> str:
     )
 
 
+def config_source(broker: Broker) -> str:
+    config_imports: list[str] = []
+    fields = _config_fields(broker, config_imports)
+    if broker.results:
+        fields.append("    results: ResultConfig = Field(default_factory=ResultConfig)")
+    result = ""
+    if broker.results:
+        result = _template("result-config").substitute(instance=broker.instance) + "\n\n\n"
+    types = (
+        "from typing import Any, Literal\n\n" if broker.results else "from typing import Any\n\n"
+    )
+    headers = "\n".join(config_imports)
+    config = _template("config").substitute(
+        types=types if broker.engine != "celery" else "",
+        imports=headers,
+        config=broker.config,
+        fields="\n".join(fields) or "    pass",
+        result_config=result,
+    )
+    return config + "\n"
+
+
 def has_legacy_worker(base: Path, engine: str) -> bool:
     """Keep existing projects on their original Procfile targets."""
-    worker = base / "cli" / f"{engine}_worker.py"
-    target = base / "platform" / f"{engine}.py"
+    worker = base / "bootstrap" / "cli" / f"{engine}_worker.py"
+    target = base / "bootstrap" / f"{engine}.py"
     return worker.is_file() and not target.exists()
 
 
@@ -398,7 +412,7 @@ def process_source(broker: Broker) -> str:
 
 def processes(package: str, broker: Broker) -> dict[str, str]:
     engine = broker.engine
-    target = f"{package}.platform.{broker.instance}"
+    target = f"{package}.bootstrap.{broker.instance}"
     process = f"{engine}-{broker.name}" if broker.name else engine
     if engine == "taskiq":
         return {

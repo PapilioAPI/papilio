@@ -2,9 +2,9 @@ import grpc
 import pytest
 from grpc import aio
 
-from $package.cli.scope import command_scope
-from $package.platform.config import Config
-from $package.platform.integrations.grpc import GrpcConfig
+from $package.bootstrap.cli.scope import command_scope
+from $package.bootstrap.config import Config
+from $package.platform.grpc.providers import GrpcConfig
 
 
 @pytest.mark.anyio

@@ -3,9 +3,9 @@ import asyncio
 import pytest
 from httpx import AsyncClient, PoolTimeout
 
-from $package.cli.scope import command_scope
-from $package.platform.config import Config
-from $package.platform.integrations.httpx import HttpxConfig
+from $package.bootstrap.cli.scope import command_scope
+from $package.bootstrap.config import Config
+from $package.platform.httpx.providers import HttpxConfig
 
 
 @pytest.mark.anyio

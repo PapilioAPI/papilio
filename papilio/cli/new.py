@@ -50,7 +50,7 @@ def create_project(
     }
     template_dir = sources.joinpath("modular")
     changes = _render(template_dir, target, values)
-    changes[target / "src" / package / "platform" / "installed.py"] = installed_source([])
+    changes[target / "src" / package / "bootstrap" / "installed.py"] = installed_source([])
     changes[target / "config.yml"] = changes[target / "config.example.yml"]
     changes.update(instructions)
     write_new_files(changes, new_root=target)

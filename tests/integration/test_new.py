@@ -28,8 +28,8 @@ def test_new_writes_the_modular_project(tmp_path: Path) -> None:
     assert project["project"]["scripts"] == {"orders-api": "orders_api.app:main"}
 
     package = target / "src" / "orders_api"
-    assert (package / "cli" / "Procfile").is_file()
-    assert (package / "platform" / "web.py").is_file()
+    assert (package / "bootstrap/cli/Procfile").is_file()
+    assert (package / "bootstrap" / "api.py").is_file()
     assert list((package / "apps").iterdir()) == [package / "apps/__init__.py"]
     for group in ("unit", "integration", "runtime"):
         assert list((target / "tests" / group).glob("test_*.py"))

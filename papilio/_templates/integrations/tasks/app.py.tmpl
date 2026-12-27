@@ -2,10 +2,7 @@ $stdlib
 $imports
 
 from ..discovery import feature_modules$local_imports
-
-
-${result_config}class $config(BaseModel):
-$fields
+${extra}from .config import $config as $config
 
 
 ${factory}def build($arguments) -> transport.${prefix}App$generic:

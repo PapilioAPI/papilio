@@ -1,7 +1,7 @@
 from papilio_tasks.taskiq.brokers.nats import NatsRouter
 from pydantic import SecretStr
 
-from $package.platform.integrations.$instance import TaskiqConfig, build
+from $package.platform.$instance.providers import TaskiqConfig, build
 
 
 def test_jetstream_worker_settings() -> None:

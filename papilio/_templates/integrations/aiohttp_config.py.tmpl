@@ -1,0 +1,9 @@
+from pydantic import BaseModel, NonNegativeFloat, NonNegativeInt, PositiveFloat
+
+
+class AiohttpConfig(BaseModel, allow_inf_nan=False):
+    timeout: PositiveFloat = 10
+    connect_timeout: PositiveFloat | None = None
+    limit: NonNegativeInt = 100
+    limit_per_host: NonNegativeInt = 0
+    keepalive_timeout: NonNegativeFloat = 15

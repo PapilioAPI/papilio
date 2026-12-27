@@ -3,8 +3,8 @@ from pathlib import Path
 from rich.text import Text
 from typer.testing import CliRunner
 
-from $package.cli.main import create_cli
-from $package.platform.config import Config, RunConfig
+from $package.bootstrap.cli.main import create_cli
+from $package.bootstrap.config import Config, RunConfig
 
 
 def test_cli_exposes_process_runner() -> None:

@@ -5,6 +5,7 @@ from typing import Self
 from papilio_tools.settings import SettingsConfigDict
 from pydantic import BaseModel, Field, model_validator
 
+from ..platform.api.config import APIConfig
 from .installed import Integrations
 
 
@@ -13,15 +14,6 @@ class DiscoveryConfig(BaseModel):
     api: str = "$api_section"
     providers: str = "providers"
     cli: str = "cli"
-
-
-class APIConfig(BaseModel):
-    title: str | None = None
-    description: str = ""
-    version: str = "0.1.0"
-    docs_url: str | None = "/docs"
-    redoc_url: str | None = "/redoc"
-    openapi_url: str | None = "/openapi.json"
 
 
 class RunConfig(BaseModel):

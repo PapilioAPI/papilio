@@ -5,11 +5,11 @@ import pytest
 from dishka import FromDishka, Provider, Scope
 from papilio_tasks.celery.brokers.memory import InMemoryApp
 
-from $package.cli.scope import command_scope
-from $package.platform.config import Config
-from $package.platform.integrations.celery import CeleryConfig
-from $package.platform.integrations.celery_runtime import async_task
-from $package.platform.providers import providers
+from $package.bootstrap.cli.scope import command_scope
+from $package.bootstrap.config import Config
+from $package.platform.celery.providers import CeleryConfig
+from $package.bootstrap.celery_runtime import async_task
+from $package.bootstrap.providers import providers
 
 
 class Resource:
@@ -47,7 +47,7 @@ async def test_worker_reuses_app_resources_and_closes_each_request(
         installed = providers(config, modules)
         return [*installed, provider]
 
-    monkeypatch.setattr("$package.platform.integrations.celery_runtime.providers", bindings)
+    monkeypatch.setattr("$package.bootstrap.celery_runtime.providers", bindings)
 
     async with command_scope(Config(celery=CeleryConfig())) as scope:
         app = await scope.get(InMemoryApp)

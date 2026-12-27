@@ -1,0 +1,10 @@
+from pydantic import BaseModel, NonNegativeFloat, NonNegativeInt, PositiveFloat, PositiveInt
+
+
+class HttpxConfig(BaseModel, allow_inf_nan=False):
+    timeout: PositiveFloat = 10
+    connect_timeout: PositiveFloat | None = None
+    pool_timeout: PositiveFloat | None = None
+    max_connections: PositiveInt = 100
+    max_keepalive_connections: NonNegativeInt = 20
+    keepalive_expiry: NonNegativeFloat = 5

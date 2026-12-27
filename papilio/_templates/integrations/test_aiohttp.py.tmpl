@@ -2,9 +2,9 @@ import pytest
 from aiohttp import ClientSession, TCPConnector, web
 from aiohttp.test_utils import TestServer
 
-from $package.cli.scope import command_scope
-from $package.platform.config import Config
-from $package.platform.integrations.aiohttp import AiohttpConfig
+from $package.bootstrap.cli.scope import command_scope
+from $package.bootstrap.config import Config
+from $package.platform.aiohttp.providers import AiohttpConfig
 
 
 @pytest.mark.anyio

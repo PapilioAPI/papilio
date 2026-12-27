@@ -6,10 +6,10 @@ from httpx import ASGITransport, AsyncClient
 from papilio_api.ratelimit import rate_limit
 from pydantic import SecretStr
 
-from $package.platform.config import Config
-from $package.platform.integrations.ratelimit import RateLimitConfig
-from $package.platform.integrations.redis import RedisConfig
-from $package.platform.web import create_app
+from $package.bootstrap.config import Config
+from $package.platform.ratelimit.providers import RateLimitConfig
+from $package.platform.redis.providers import RedisConfig
+from $package.bootstrap.api import create_app
 
 
 @pytest.mark.anyio

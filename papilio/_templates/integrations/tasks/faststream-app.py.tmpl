@@ -1,8 +1,8 @@
 $imports
 
+from ..platform.discovery import feature_modules
+from ..platform.$instance.providers import build
 from .config import load_config
-from .discovery import feature_modules
-from .integrations.$instance import build
 from .providers import providers
 
 

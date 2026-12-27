@@ -1,0 +1,10 @@
+from pydantic import BaseModel
+
+
+class APIConfig(BaseModel):
+    title: str | None = None
+    description: str = ""
+    version: str = "0.1.0"
+    docs_url: str | None = "/docs"
+    redoc_url: str | None = "/redoc"
+    openapi_url: str | None = "/openapi.json"

@@ -69,6 +69,10 @@ def _web_hooks(names: Sequence[str]) -> str:
     return "\n".join(lines) or "        pass"
 
 
+def directory_name(name: str) -> str:
+    return "es" if name == "elasticsearch" else name
+
+
 def installed_source(selected: Sequence[str]) -> str:
     names = sorted(task_recipes.integration_name(key) for key in selected)
     result_workers = {
@@ -81,7 +85,11 @@ def installed_source(selected: Sequence[str]) -> str:
     if "redis" in names:
         modules.extend(f"{name}_redis" for name in names if name in {"cache", "ratelimit"})
         modules.sort()
-    imports = [f"from .integrations import {name} as {name}_setup" for name in modules]
+    imports: list[str] = []
+    for name in modules:
+        module = "redis" if name in {"ratelimit_redis", "cache_redis"} else "providers"
+        folder = directory_name(name.removesuffix("_redis") if module == "redis" else name)
+        imports.append(f"from ..platform.{folder} import {module} as {name}_setup")
     fields: list[str] = []
     providers = ["        bindings: list[Provider] = []"]
     for name in names:
@@ -149,15 +157,15 @@ def _new(changes: dict[Path, str], path: Path, text: str, *, installed: bool) ->
 
 
 def _check_starter(base: Path, current: Sequence[str]) -> None:
-    platform = base / "platform"
+    platform = base / "bootstrap"
     registry = platform / "installed.py"
     if not registry.is_file() or _read(registry) != installed_source(current):
-        raise ValueError("Missing or edited platform/installed.py. Compare with a fresh starter.")
+        raise ValueError("Missing or edited bootstrap/installed.py. Compare with a fresh starter.")
     for path, hook in (
         (platform / "config.py", "Integrations"),
         (platform / "providers.py", "integration_providers"),
-        (platform / "web.py", "setup_web"),
-        (base / "cli/scope.py", "command_context"),
+        (platform / "api.py", "setup_web"),
+        (base / "bootstrap" / "cli/scope.py", "command_context"),
     ):
         if not path.is_file() or hook not in _read(path):
             raise ValueError(f"Missing integration hook in {path.relative_to(base)}.")
@@ -166,7 +174,7 @@ def _check_starter(base: Path, current: Sequence[str]) -> None:
 def _processes(
     changes: dict[Path, str], base: Path, commands: Mapping[str, str], *, installed: bool
 ) -> None:
-    procfile = base / "cli" / "Procfile"
+    procfile = base / "bootstrap" / "cli" / "Procfile"
     before = changes.get(procfile) or _read(procfile)
     text = before
     existing = {line.partition(":")[0].strip(): line for line in text.splitlines()}
@@ -191,13 +199,13 @@ def _worker_files(
         source = template("aiogram").substitute()
         test = template("test_aiogram").substitute(package=package)
         bot = template("bot").substitute()
-        _new(changes, base / "cli/bot.py", bot, installed=installed)
-        commands = {"bot": f"python -m {package}.cli.bot"}
+        _new(changes, base / "bootstrap" / "cli/bot.py", bot, installed=installed)
+        commands = {"bot": f"python -m {package}.bootstrap.cli.bot"}
     else:
         broker = task_recipes.broker_for(key)
         assert broker is not None
         if name == "celery":
-            runtime = base / "platform" / "integrations" / "celery_runtime.py"
+            runtime = base / "bootstrap" / "celery_runtime.py"
             content = task_recipes.runtime_source()
             _new(changes, runtime, content, installed=installed)
         source = task_recipes.adapter(broker, section)
@@ -205,7 +213,7 @@ def _worker_files(
         commands = {}
         legacy = installed and task_recipes.has_legacy_worker(base, name)
         if broker.worker and not legacy:
-            target = base / "platform" / f"{name}.py"
+            target = base / "bootstrap" / f"{name}.py"
             content = task_recipes.process_source(broker)
             _new(changes, target, content, installed=installed)
             commands = task_recipes.processes(package, broker)
@@ -230,16 +238,24 @@ def _enable_results(changes: dict[Path, str], base: Path, old: str, new: str) ->
     assert before and after
     section = "stream" if before.engine == "faststream" else before.engine
     platform = base / "platform"
-    adapter = platform / "integrations" / f"{before.instance}.py"
+    adapter = platform / before.instance / "providers.py"
     if (
         adapter.is_symlink()
         or not adapter.is_file()
         or _read(adapter) != task_recipes.adapter(before, section)
     ):
         raise ValueError(f"Cannot enable results on a missing or edited integration: {adapter}")
+    config = adapter.with_name("config.py")
+    if (
+        config.is_symlink()
+        or not config.is_file()
+        or _read(config) != task_recipes.config_source(before)
+    ):
+        raise ValueError(f"Cannot enable results on a missing or edited config: {config}")
+    changes[config] = task_recipes.config_source(after)
     changes[adapter] = task_recipes.adapter(after, section)
     if before.worker:
-        target = platform / f"{before.instance}.py"
+        target = base / "bootstrap" / f"{before.instance}.py"
         if (
             target.is_symlink()
             or not target.is_file()
@@ -275,8 +291,7 @@ def integration_files(
 ) -> dict[Path, str]:
     base = root / "src" / package
     platform = base / "platform"
-    directory = platform / "integrations"
-    registry = platform / "installed.py"
+    registry = base / "bootstrap" / "installed.py"
     _check_starter(base, current)
     changes: dict[Path, str] = {}
     if selected != current:
@@ -296,7 +311,16 @@ def integration_files(
             source, test = _worker_files(changes, base, key, installed=installed)
         else:
             source, test = _integration_templates(name, package)
-        _new(changes, directory / f"{name}.py", source, installed=installed)
+        directory = platform / directory_name(name)
+        broker = task_recipes.broker_for(key)
+        config = (
+            task_recipes.config_source(broker)
+            if broker
+            else template(f"{name}_config").substitute()
+        )
+        _new(changes, directory / "__init__.py", "", installed=installed)
+        _new(changes, directory / "config.py", config, installed=installed)
+        _new(changes, directory / "providers.py", source, installed=installed)
         if test and tests.is_dir():
             _new(changes, tests / f"test_{name}.py", test, installed=installed)
         if name == "db" and (tests.parent / "unit").is_dir():
@@ -306,7 +330,7 @@ def integration_files(
     for name in _redis_pairs(selected, additions):
         installed = name in current and "redis" in current
         shared = template(f"{name}_redis").substitute()
-        _new(changes, directory / f"{name}_redis.py", shared, installed=installed)
+        _new(changes, platform / name / "redis.py", shared, installed=installed)
         if tests.is_dir():
             test = template(f"test_{name}_redis").substitute(package=package)
             _new(changes, tests / f"test_{name}_redis.py", test, installed=installed)

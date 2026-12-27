@@ -1,0 +1,5 @@
+from pydantic import BaseModel, SecretStr
+
+
+class ChromaConfig(BaseModel):
+    url: SecretStr

@@ -122,7 +122,7 @@ def test_layout_snapshot_and_apps_without_source(
     apps = root / "src/orders/apps"
     assert not (apps / "health").exists()
     assert (apps / "billing").exists() == (layout is Layout.MODULAR)
-    platform = root / "src/orders/platform/config.py"
+    platform = root / "src/orders/bootstrap/config.py"
     platform.write_text("# local edit\n", encoding="utf-8")
     result = CLI.invoke(main, ["reset", "platform", "--apply", "--path", str(root)])
     assert result.exit_code == 0, result.output

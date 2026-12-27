@@ -5,10 +5,10 @@ from aiogram import Bot
 from aiogram.client.session.aiohttp import AiohttpSession
 from pydantic import AnyHttpUrl, SecretStr, ValidationError
 
-from $package.cli.bot import poll
-from $package.cli.scope import command_scope
-from $package.platform.config import Config
-from $package.platform.integrations.aiogram import AiogramConfig, BotFactory, build_dispatcher
+from $package.bootstrap.cli.bot import poll
+from $package.bootstrap.cli.scope import command_scope
+from $package.bootstrap.config import Config
+from $package.platform.aiogram.providers import AiogramConfig, BotFactory, build_dispatcher
 
 
 @pytest.mark.anyio
@@ -66,6 +66,6 @@ async def test_custom_server_is_explicit() -> None:
 @pytest.mark.anyio
 async def test_polling_requires_an_explicit_token(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("PAPILIO_AIOGRAM__TOKEN", raising=False)
-    monkeypatch.setattr("$package.cli.bot.load_config", lambda: Config(aiogram=AiogramConfig()))
+    monkeypatch.setattr("$package.bootstrap.cli.bot.load_config", lambda: Config(aiogram=AiogramConfig()))
     with pytest.raises(SystemExit, match="PAPILIO_AIOGRAM__TOKEN"):
         await poll()

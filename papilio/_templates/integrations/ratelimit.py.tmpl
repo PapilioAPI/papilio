@@ -1,14 +1,7 @@
-from typing import Literal
-
 from fastapi import FastAPI
 from papilio_api.fastapi.middleware import MemoryLimit
-from pydantic import BaseModel, Field
 
-
-class RateLimitConfig(BaseModel):
-    backend: Literal["memory", "redis"] = "memory"
-    quota: str | None = Field(default="60/minute", min_length=1)
-    prefix: str | None = Field(default=None, min_length=1)
+from .config import RateLimitConfig as RateLimitConfig
 
 
 def setup(app: FastAPI, options: RateLimitConfig | None) -> None:

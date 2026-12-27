@@ -91,7 +91,7 @@ def test_enable_results_preserves_custom_worker(tmp_path: Path) -> None:
     runner = CliRunner()
     command = ["add", "tasks", "taskiq", "--broker", "nats", "--path", str(root)]
     assert runner.invoke(main, command).exit_code == 0
-    worker = root / "src/orders/platform/taskiq.py"
+    worker = root / "src/orders/bootstrap/taskiq.py"
     worker.write_text(worker.read_text() + "\n# Custom startup hook\n")
     before = {path: path.read_bytes() for path in root.rglob("*") if path.is_file()}
 

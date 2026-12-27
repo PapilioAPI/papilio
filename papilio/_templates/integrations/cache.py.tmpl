@@ -1,22 +1,14 @@
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from datetime import timedelta
-from typing import Literal
 
 from dishka import AsyncContainer, Provider
 from papilio_cache import CacheBackend, cache
 from papilio_cache.dishka import CacheProvider
 from papilio_cache.memory import AsyncMemoryCache
-from pydantic import BaseModel, Field
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-
-class CacheConfig(BaseModel):
-    backend: Literal["memory", "redis", "layered"] = "memory"
-    ttl: int = Field(default=300, gt=0)
-    local_ttl: int = Field(default=2, gt=0)
-    max_entries: int = Field(default=1024, gt=0)
-    namespace: str | None = Field(default=None, min_length=1)
+from .config import CacheConfig as CacheConfig
 
 
 def provider(options: CacheConfig) -> Provider:

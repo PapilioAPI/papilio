@@ -1,10 +1,6 @@
 from dishka import Provider
-from pydantic import BaseModel, SecretStr
 
-
-class TypesenseConfig(BaseModel):
-    url: SecretStr
-    api_key: SecretStr
+from .config import TypesenseConfig as TypesenseConfig
 
 
 def provider(options: TypesenseConfig) -> Provider:

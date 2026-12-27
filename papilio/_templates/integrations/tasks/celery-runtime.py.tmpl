@@ -12,9 +12,9 @@ from celery import Celery, current_task
 from dishka import AsyncContainer, make_async_container
 from dishka.integrations.base import wrap_injection
 
-from ..config import Config
-from ..discovery import feature_modules
-from ..providers import providers
+from ..platform.discovery import feature_modules
+from .config import Config
+from .providers import providers
 
 R = TypeVar("R")
 _scope: ContextVar[AsyncContainer] = ContextVar("celery_request")

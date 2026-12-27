@@ -2,9 +2,9 @@ from dishka import make_async_container
 from papilio_tasks.taskiq.dependencies.dishka import TaskiqProvider, setup_dishka
 from taskiq import AsyncBroker, TaskiqEvents, TaskiqScheduler, TaskiqState
 
+from ..platform.discovery import feature_modules
+from ..platform.$instance.providers import build
 from .config import load_config
-from .discovery import feature_modules
-from .integrations.$instance import build
 from .providers import providers
 
 

@@ -1,31 +1,14 @@
 from collections.abc import AsyncGenerator
 from dataclasses import dataclass
-from typing import Literal, Self
 
 from aiogram import Bot, Dispatcher
 from aiogram.client.session.aiohttp import AiohttpSession
 from aiogram.client.telegram import TelegramAPIServer
 from dishka import Provider, Scope
-from pydantic import AnyHttpUrl, BaseModel, Field, SecretStr, model_validator
+from pydantic import AnyHttpUrl, SecretStr
 
-Platform = Literal["telegram", "bale", "custom"]
-
-
-class AiogramConfig(BaseModel):
-    platform: Platform = "telegram"
-    token: SecretStr | None = Field(default=None, exclude=True, repr=False)
-    custom_api_base: AnyHttpUrl | None = None
-
-    @model_validator(mode="after")
-    def check_server(self) -> Self:
-        url = self.custom_api_base
-        if self.platform == "custom" and url is None:
-            raise ValueError("Set aiogram.custom_api_base for the custom platform.")
-        if url is not None and (
-            url.scheme != "https" or url.username or url.password or url.query or url.fragment
-        ):
-            raise ValueError("Use a trusted HTTPS base URL without credentials, query or fragment.")
-        return self
+from .config import AiogramConfig as AiogramConfig
+from .config import Platform
 
 
 @dataclass(frozen=True, slots=True)

@@ -99,7 +99,7 @@ jobs:
           test ! -e .agents
           "$cli" tool graphify extract src --code-only --out .papilio/graphs/project
           "$cli" tool graphify explain create_app --graph .papilio/graphs/project/graphify-out/graph.json
-          "$cli" tool ast-grep outline src/smoke_modular/platform/web.py
+          "$cli" tool ast-grep outline src/smoke_modular/bootstrap/api.py
       - name: Test generated projects
         if: matrix.python == '3.13' || matrix.python == '3.14'
         run: |

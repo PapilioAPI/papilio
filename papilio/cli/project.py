@@ -16,6 +16,7 @@ from tomlkit.items import Array, Table
 from .catalog import Capability
 from .integrations import (
     DEFAULTS,
+    directory_name,
     installed_source,
     integration_files,
     merge_selection,
@@ -213,7 +214,7 @@ def plan_add(root: Path, entries: Sequence[Capability]) -> dict[Path, str]:
 def _check_cache(value: object, redis: object, integrations: Path) -> list[str]:
     if value is None:
         return []
-    if not (integrations / "cache.py").is_file():
+    if not (integrations / "cache/providers.py").is_file():
         return ["config.yml: cache requires papilio add cache."]
     if not isinstance(value, dict):
         return ["config.yml: cache must be a mapping or null."]
@@ -230,9 +231,9 @@ def _check_cache(value: object, redis: object, integrations: Path) -> list[str]:
         return ["config.yml: cache.namespace must be a non-empty string or null."]
     if backend == "memory":
         return []
-    if not isinstance(redis, dict) or not (integrations / "redis.py").is_file():
+    if not isinstance(redis, dict) or not (integrations / "redis/providers.py").is_file():
         return ["config.yml: shared cache requires papilio add redis and enabled redis settings."]
-    if not (integrations / "cache_redis.py").is_file():
+    if not (integrations / "cache/redis.py").is_file():
         return ["Missing shared cache provider. Run papilio add cache."]
     details = cast(dict[object, object], redis)
     if backend == "layered" and details.get("max_connections") == 1:
@@ -341,7 +342,7 @@ def doctor(root: Path) -> list[str]:
     package, settings = project_settings(document)
     selected = read_selection(settings)
     base = root / "src" / package
-    integrations = base / "platform" / "integrations"
+    integrations = base / "platform"
     active = root / "config.yml"
     if not active.is_file():
         return ["config.yml is missing. Copy config.example.yml to restore local settings."]
@@ -355,14 +356,15 @@ def doctor(root: Path) -> list[str]:
         cast(Mapping[str, object], quota) if isinstance(quota, dict) else {}
     )
     if quota_fields.get("backend") == "redis":
-        if not isinstance(redis, dict) or not (integrations / "ratelimit_redis.py").is_file():
+        if not isinstance(redis, dict) or not (integrations / "ratelimit/redis.py").is_file():
             issues.append("Shared quotas require papilio add ratelimit redis and enabled Redis.")
-    registry = integrations.parent / "installed.py"
+    registry = base / "bootstrap" / "installed.py"
     if not registry.is_file() or registry.read_text(encoding="utf-8") != installed_source(selected):
-        issues.append("platform/installed.py does not match the selected integrations.")
+        issues.append("bootstrap/installed.py does not match the selected integrations.")
     for key in selected:
         name = integration_name(key)
-        if not (integrations / f"{name}.py").is_file():
+        folder = integrations / directory_name(name)
+        if not (folder / "providers.py").is_file() or not (folder / "config.py").is_file():
             issues.append(
                 f"Missing integration file for {name}. Run papilio add integration {key}."
             )
@@ -382,12 +384,12 @@ def _check_worker_files(base: Path, key: str) -> list[str]:
     paths: list[Path] = []
     legacy = has_legacy_worker(base, broker.instance)
     if broker.worker and not legacy:
-        paths.append(Path("platform") / f"{broker.instance}.py")
+        paths.append(Path("bootstrap") / f"{broker.instance}.py")
     if legacy and broker.engine == "taskiq":
-        scheduler = Path("cli/taskiq_scheduler.py")
+        scheduler = Path("bootstrap/cli/taskiq_scheduler.py")
         paths.append(scheduler)
     if broker.engine == "celery":
-        runtime = Path("platform/integrations/celery_runtime.py")
+        runtime = Path("bootstrap/celery_runtime.py")
         paths.append(runtime)
     return [
         f"Missing {path}. Run papilio add integration {key}."

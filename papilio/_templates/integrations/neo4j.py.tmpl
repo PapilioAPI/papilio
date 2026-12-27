@@ -1,9 +1,6 @@
 from dishka import Provider
-from pydantic import BaseModel, SecretStr
 
-
-class Neo4jConfig(BaseModel):
-    url: SecretStr
+from .config import Neo4jConfig as Neo4jConfig
 
 
 def provider(options: Neo4jConfig) -> Provider:

@@ -7,8 +7,8 @@ from papilio_cache.layered import open_layered_cache
 from papilio_cache.redis import RedisCache
 from papilio_redis import Client
 
-from .cache import CacheConfig
-from .redis import RedisConfig
+from ..redis.config import RedisConfig
+from .config import CacheConfig
 
 
 def provider(options: CacheConfig, redis: RedisConfig | None, name: str) -> Provider:

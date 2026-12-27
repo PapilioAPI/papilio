@@ -7,8 +7,8 @@ from papilio_api.fastapi import Controller, FastAPI, error_handlers
 from papilio_api.fastapi.dependencies.dishka import DishkaRoute, setup_dishka
 from papilio_tools.discovery import classes, load_modules, objects
 
+from ..platform.discovery import feature_modules
 from .config import Config, load_config
-from .discovery import feature_modules
 from .providers import providers
 
 

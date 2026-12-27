@@ -4,7 +4,7 @@ from papilio_api.fastapi.middleware import RedisLimit
 from papilio_redis import Client
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from .ratelimit import RateLimitConfig
+from .config import RateLimitConfig
 
 
 def setup(app: FastAPI, options: RateLimitConfig, container: AsyncContainer) -> None:

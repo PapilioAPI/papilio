@@ -1,9 +1,6 @@
 from dishka import Provider
-from pydantic import BaseModel, SecretStr
 
-
-class ElasticsearchConfig(BaseModel):
-    url: SecretStr
+from .config import ElasticsearchConfig as ElasticsearchConfig
 
 
 def provider(options: ElasticsearchConfig) -> Provider:

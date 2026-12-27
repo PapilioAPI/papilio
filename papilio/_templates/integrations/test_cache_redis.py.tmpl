@@ -6,10 +6,10 @@ import pytest
 from papilio_cache import CacheBackend
 from pydantic import SecretStr
 
-from $package.cli.scope import command_scope
-from $package.platform.config import Config
-from $package.platform.integrations.cache import CacheConfig
-from $package.platform.integrations.redis import RedisConfig
+from $package.bootstrap.cli.scope import command_scope
+from $package.bootstrap.config import Config
+from $package.platform.cache.providers import CacheConfig
+from $package.platform.redis.providers import RedisConfig
 
 
 @pytest.mark.anyio

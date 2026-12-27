@@ -4,9 +4,9 @@ from httpx import ASGITransport, AsyncClient
 from papilio_api.fastapi import Controller, get
 from papilio_api.ratelimit import rate_limit
 
-from $package.platform.config import Config
-from $package.platform.integrations.ratelimit import RateLimitConfig
-from $package.platform.web import create_app
+from $package.bootstrap.config import Config
+from $package.platform.ratelimit.providers import RateLimitConfig
+from $package.bootstrap.api import create_app
 
 
 @pytest.mark.anyio

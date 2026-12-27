@@ -2,8 +2,8 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 from papilio_api.fastapi import Router
 
-from $package.platform.config import APIConfig, Config, DiscoveryConfig
-from $package.platform.web import create_app
+from $package.bootstrap.config import APIConfig, Config, DiscoveryConfig
+from $package.bootstrap.api import create_app
 
 
 @pytest.mark.anyio

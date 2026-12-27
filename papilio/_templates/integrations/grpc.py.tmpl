@@ -2,12 +2,8 @@ from collections.abc import AsyncGenerator
 
 from dishka import Provider, Scope
 from grpc import aio, ssl_channel_credentials
-from pydantic import BaseModel, Field
 
-
-class GrpcConfig(BaseModel):
-    target: str = Field(min_length=1)
-    tls: bool = True
+from .config import GrpcConfig as GrpcConfig
 
 
 def provider(options: GrpcConfig) -> Provider:
