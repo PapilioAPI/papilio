@@ -389,6 +389,8 @@ def _check_worker_files(base: Path, key: str) -> list[str]:
         scheduler = Path("bootstrap/cli/taskiq_scheduler.py")
         paths.append(scheduler)
     if broker.engine == "celery":
+        adapter = Path("platform/celery/runtime.py")
+        paths.append(adapter)
         runtime = Path("bootstrap/celery_runtime.py")
         paths.append(runtime)
     return [

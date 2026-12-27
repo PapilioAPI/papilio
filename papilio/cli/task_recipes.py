@@ -343,6 +343,7 @@ def adapter(broker: Broker, section: str) -> str:
             generic=generic,
             arguments=arguments,
             local_imports=local_imports,
+            runtime="\nfrom .runtime import TaskRuntime" if broker.engine == "celery" else "",
             provider_args=provider_args,
             construct=construct,
             section=section,

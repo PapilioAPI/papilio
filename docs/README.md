@@ -546,7 +546,7 @@ reader provided by your app and its native Celery router.
 from dishka import FromDishka
 
 from orders.apps.shop.contracts.reports import ReportReader
-from orders.bootstrap.celery_runtime import async_task
+from orders.platform.celery.runtime import async_task
 
 
 @router.task()

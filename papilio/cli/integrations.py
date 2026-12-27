@@ -99,7 +99,17 @@ def installed_source(selected: Sequence[str]) -> str:
         if name == "ratelimit":
             continue
         providers.append(f"        if self.{name} is not None:")
-        if name == "cache":
+        if name == "celery":
+            providers.extend(
+                [
+                    "            from .celery_runtime import create_runtime",
+                    "",
+                    "            celery = celery_setup.provider(self.celery, roots)",
+                    "            celery.provide(create_runtime)",
+                    "            bindings.append(celery)",
+                ]
+            )
+        elif name == "cache":
             providers.extend(
                 [
                     '            if self.cache.backend == "memory":',
@@ -206,6 +216,9 @@ def _worker_files(
         assert broker is not None
         if name == "celery":
             runtime = base / "bootstrap" / "celery_runtime.py"
+            adapter = base / "platform" / "celery" / "runtime.py"
+            source = template("tasks/runtime").substitute()
+            _new(changes, adapter, source, installed=installed)
             content = task_recipes.runtime_source()
             _new(changes, runtime, content, installed=installed)
         source = task_recipes.adapter(broker, section)

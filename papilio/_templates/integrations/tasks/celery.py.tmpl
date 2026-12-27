@@ -1,9 +1,6 @@
-    from ..config import Config
-    from .celery_runtime import TaskRuntime
-
-    def open_app(config: Config) -> Generator[transport.${prefix}App]:
+    def open_app(runtime: TaskRuntime) -> Generator[transport.${prefix}App]:
         with build(options, roots) as app:
-            runtime = TaskRuntime(app, config)
+            runtime.attach(app)
             try:
                 yield app
             finally:
