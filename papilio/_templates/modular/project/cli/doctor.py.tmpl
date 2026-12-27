@@ -4,7 +4,7 @@ from collections.abc import Awaitable, Callable
 import typer
 from dishka import AsyncContainer
 
-type Check = Callable[[AsyncContainer], Awaitable[bool]]
+Check = Callable[[AsyncContainer], Awaitable[bool]]
 
 
 async def check(container: AsyncContainer, probe: Check) -> None:

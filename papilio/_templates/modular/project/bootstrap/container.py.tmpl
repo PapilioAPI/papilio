@@ -4,11 +4,12 @@ from dishka import AsyncContainer, Provider, make_async_container
 from papilio_tools.discovery import load_modules, objects
 from papilio_tools.settings.dishka import SettingsProvider
 
-$provider_imports
 $section_import
 
 
 def providers(config: Config, modules: Sequence[str]) -> list[Provider]:
+$provider_imports
+
     settings = SettingsProvider(config)
     if type(config) is not Config:
         settings.alias(type(config), provides=Config)

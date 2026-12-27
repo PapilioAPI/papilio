@@ -72,7 +72,7 @@ def _provider_imports(selected: Sequence[str], names: Sequence[str]) -> str:
         folder = directory_name(name.removesuffix("_redis") if module == "redis" else name)
         imports.append(f"from ..platform.{folder} import {module} as {name}_setup")
     imports.sort(key=lambda line: line.split(" import ")[0])
-    return "\n".join(imports)
+    return "\n".join(f"    {line}" for line in imports)
 
 
 def _adapter_binding(name: str, sections: Sequence[str], results: bool) -> list[str]:
