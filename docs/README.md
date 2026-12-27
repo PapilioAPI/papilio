@@ -17,11 +17,8 @@ orders/
 │   │   ├── api.py
 │   │   ├── cli.py
 │   │   ├── config.py
-│   │   ├── discovery.py
-│   │   ├── integrations.py
-│   │   ├── providers.py
-│   │   ├── scope.py
-│   │   └── settings.py
+│   │   ├── container.py
+│   │   └── discovery.py
 │   ├── platform/api/
 │   │   ├── config.py
 │   │   └── providers.py
@@ -36,7 +33,7 @@ orders/
 `app.py` opens the project CLI. `cli/run.py` launches the selected Procfile
 processes through Honcho. Each native process has its own startup and
 shutdown. `bootstrap/api.py` composes FastAPI, discovers feature routers, and
-owns its Dishka container. `bootstrap/providers.py` selects infrastructure
+owns its Dishka container. `bootstrap/container.py` selects infrastructure
 providers and is shared by the web and operator commands.
 
 Run `papilio add app shop` to create the first app. Use `domain/` for
@@ -65,9 +62,9 @@ Set `PAPILIO_CONFIG` to select another YAML, JSON, TOML or INI file.
 Environment variables override file values, for example
 `PAPILIO_RUN__PORT=9000`. Prefer the example configuration for version control.
 
-`orders` starts the configured default processes and `orders run web` selects
+`orders` starts the configured default processes and `orders run api` selects
 one explicitly. Override the host or port once using
-`orders run web --host 127.0.0.1 --port 8081`. The built-in Procfile lives
+`orders run api --host 127.0.0.1 --port 8081`. The built-in Procfile lives
 in the project package. Set `run.procfile` to use a different file.
 Additional process commands go in that file and can be named on the command
 line or included in `run.processes`. This is also where an installed worker
@@ -312,8 +309,8 @@ recipes. Backend alternatives and package-only extras remain separate choices.
 | `papilio add tasks all` | Taskiq and Celery in memory, plus FastStream with RabbitMQ. |
 
 `pyproject.toml` records the selection under `tool.papilio.integrations`.
-The CLI maintains typed fields in `bootstrap/settings.py` and binds providers in
-`bootstrap/integrations.py`. Customize the individual adapters
+The CLI maintains typed fields in `bootstrap/config.py` and binds providers in
+`bootstrap/container.py`. Customize the individual adapters
 in `platform/` and declare feature handlers under `apps/`. The
 Procfile in `cli/` launches the web and task targets in `bootstrap/`.
 Each integration keeps its settings in `platform/<name>/config.py` alongside
@@ -372,7 +369,7 @@ papilio add app shop
 ```
 
 With the modular layout this creates empty Python packages for `api`,
-`contracts`, `domain`, `infra` and `services`, plus `shop/providers.py`.
+`contracts`, `domain` and `services`, plus `shop/providers.py`.
 Write only the modules the app needs. Adding integrations leaves existing
 apps untouched. The CLI no longer generates individual features or edits
 your app's providers.
@@ -406,19 +403,48 @@ When upgrading, install `papilio-cli[dishka]>=0.2.0,<0.3` and update
 `Commands` instances. Keep synchronous process commands such as `run` on
 the root Typer app.
 
-## Optional authentication
+## App-specific configuration
 
-Run `papilio add auth` to create `platform/api/auth.py`. Register the verifier and
-authorization service exposed by your application there. For example, after
-importing your contracts and the optional CRUD flags from `papilio_api.perms`,
+For settings owned by one app, define a typed settings class in the app and
+register it in the app's `providers.py`. The app can read its own environment
+variables without changing the project's bootstrap. For example, set
+`SHOP_PAGE_SIZE=50` to override the default in this example.
 
 ```python
-auth_store.bearer(TokenVerifier)
-auth_store.permission(Perm, AuthorizationService)
+from papilio_tools.settings import Settings, SettingsConfigDict
+from papilio_tools.settings.dishka import SettingsProvider
+from pydantic import PositiveInt
+
+
+class ShopSettings(Settings):
+    model_config = SettingsConfigDict(env_prefix="SHOP_")
+    page_size: PositiveInt = 25
+
+
+settings = SettingsProvider(ShopSettings())
 ```
 
-Provide the concrete services through your app's Dishka providers. On a
-controller use `scope = "reports"` and declare `@get("", perms=Perm.read)`.
+Inject `ShopSettings` into the service. When the project owns a shared YAML
+section, declare that typed field in the final `bootstrap/config.py` instead.
+Discovery only collects modules and provider objects. It never rewrites model fields.
+
+## Optional authentication
+
+Run `papilio add auth` to create `platform/api/auth.py`. It registers two
+Dishka keys from `papilio_api.permissions`. In your app's `providers.py`,
+bind the implementations you already provide to those keys.
+
+```python
+from papilio_api.permissions import Authorizer, Verifier
+
+provider.alias(ITokenService, provides=Verifier)
+provider.alias(IAuthorizationService, provides=Authorizer)
+```
+
+The verifier implements `verify(token)`. The authorizer implements
+`async authorize(user, scope, permission)` and raises on denial.
+Use `Perm` from `papilio_api.perms` to declare the required operation.
+On a controller use `scope = "reports"` and declare `@get("", perms=Perm.read)`.
 Use `auth=True` for identity alone. Public routes need no declaration.
 Custom permissions use `@auth_store.authorize(MyPermission)` on an async
 function accepting request, user, scope and permission. A protected route
@@ -433,11 +459,11 @@ papilio add outbox
 ```
 
 Set `db.url` to a PostgreSQL async URL and configure the default broker.
-Include the metadata from `platform/faststream/outbox.py` in your migration
-before starting `orders run outbox`. Adding the recipe creates no database
+Include the metadata from `platform/stream/outbox.py` in your migration
+before starting `orders run relay`. Adding the recipe creates no database
 tables and starts no processes. Inject `PostgresOutbox` and call
 `outbox.writer(session)` with the transaction that owns the write.
-The relay factory in `bootstrap/relay.py` publishes through the configured
+The `create_relay` factory in `bootstrap/stream.py` publishes through the configured
 FastStream transport without loading application subscribers. Named workers
 do not replace the default broker. Auth and Outbox are explicit extensions
 and are skipped by `papilio add integration all`.
@@ -451,13 +477,13 @@ server, run
 ```bash
 papilio add tasks taskiq --broker redis
 python -m pip install -e .
-orders run web taskiq
+orders run api worker
 ```
 
 `papilio add tasks faststream --broker kafka` and
 `papilio add tasks celery --broker rabbit` add independent engines. Set their
 connection details separately. Task broker URLs are independent of `redis.url`.
-Declare your own handlers under `apps/shop/taskiq/`, `apps/shop/stream/` or
+Declare your own handlers under `apps/shop/tasks/`, `apps/shop/stream/` or
 `apps/shop/celery/`. Export the native `router` in each module. Register a
 real task before starting a broker that requires a nonempty queue. Worker
 recipes install infrastructure and tests without creating app files.
@@ -467,9 +493,9 @@ The process names stay the same across transports.
 
 | Process | Target in the orders example |
 | --- | --- |
-| `faststream` | `orders.bootstrap.faststream:create_app --factory` |
-| `taskiq` | `orders.bootstrap.taskiq:create_broker` |
-| `taskiq-beat` | `orders.bootstrap.taskiq:create_scheduler` |
+| `stream` | `orders.bootstrap.stream:create_app --factory` |
+| `worker` | `orders.bootstrap.tasks:create_broker` |
+| `scheduler` | `orders.bootstrap.tasks:create_scheduler` |
 | `celery` and `celery-beat` | `orders.bootstrap.celery:app` |
 
 The worker registers subscribers. A FastStream producer opens on first use
@@ -486,18 +512,18 @@ papilio add tasks taskiq --broker nats-jetstream
 papilio add tasks taskiq --broker redis --name reports
 papilio add tasks faststream --broker nats --name events
 python -m pip install -e .
-orders run taskiq taskiq-reports faststream-events
+orders run worker worker-reports stream-events
 ```
 
 The default worker loads `router`. The two named workers load
 `reports_router` from the `taskiq` section and `events_router` from `stream`.
-Named Taskiq queues and streams default to the full instance name. Their configuration sections and Dishka components are `taskiq_reports`
-and `faststream_events`. For example, use
-`await scope.get(RedisListProducer, component="taskiq_reports")`.
-The scheduler for `taskiq-reports` is `taskiq-reports-beat`.
+Named Taskiq queues and streams default to the full instance name. Their configuration sections and Dishka components are `tasks_reports`
+and `stream_events`. For example, use
+`await scope.get(RedisListProducer, component="tasks_reports")`.
+The scheduler for `worker-reports` is `scheduler-reports`.
 
 ```yaml
-taskiq:
+tasks:
   url: nats://127.0.0.1:4222
   queue: jobs
   stream_name: orders_jobs
@@ -507,7 +533,7 @@ taskiq:
     max_deliver: 5
   broker_options:
     pull_consume_batch: 10
-faststream_events:
+stream_events:
   url: nats://127.0.0.1:4222
   broker_options:
     name: orders-events
@@ -530,7 +556,7 @@ copy its platform module, and update the corresponding Procfile commands
 together. Preserve any local startup and shutdown hooks.
 
 Only `web` starts by default. External transports add worker names to the
-Procfile. Start `taskiq-beat` or `celery-beat` separately when schedules are
+Procfile. Start `scheduler` or `celery-beat` separately when schedules are
 needed. The in-memory Taskiq runner and eager Celery example run in process.
 Use an external broker for work crossing process boundaries.
 
@@ -569,7 +595,7 @@ if await job.is_ready():
 ```
 
 For a named worker, pass its component, for example
-`await scope.get(StreamReader, component="faststream_events")`.
+`await scope.get(StreamReader, component="stream_events")`.
 To enable results later, repeat the original add command with `--results redis`.
 The CLI stops before writing if it would replace a customized worker or adapter.
 Omitting the flag on a later run preserves enabled results.
@@ -675,8 +701,8 @@ for scopes, shared counters and algorithms.
 `papilio add aiogram` needs no token. No bot process, webhook registration or
 credential storage starts automatically. Pick the credential owner first.
 
-- For one bot, load `PAPILIO_AIOGRAM__TOKEN` from the process secret store.
-  Select `telegram` (default) or `bale` with `PAPILIO_AIOGRAM__PLATFORM`.
+- For one bot, load `PAPILIO_BOT__TOKEN` from the process secret store.
+  Select `telegram` (default) or `bale` with `PAPILIO_BOT__PLATFORM`.
   Inject `aiogram.Bot` for outbound calls or run `orders run bot` for polling.
   The application closes the injected session. Run one poller per token.
 - For tenant-owned bots, inject `BotFactory`. Resolve the authorized tenant's
@@ -690,7 +716,7 @@ credential storage starts automatically. Pick the credential owner first.
 ```python
 from pydantic import SecretStr
 
-from orders.platform.aiogram.providers import BotFactory, Platform
+from orders.platform.bot.providers import BotFactory, Platform
 
 
 async def notify(bots: BotFactory, token: SecretStr, platform: Platform, chat_id: int) -> None:
@@ -772,7 +798,7 @@ Run these commands from the project's directory.
 ```bash
 papilio add app billing --dry-run
 papilio add app billing
-orders run web
+orders run api
 ```
 
 Papilio creates empty app files in the selected layout. Add routes, CLI
@@ -872,3 +898,50 @@ papilio tool ast-grep run --lang python --pattern 'await $EXPR' src/orders/apps
 
 For literal text or filenames, use `rg` from your system if available.
 [ast-grep](https://ast-grep.github.io/guide/quick-start.html) · [ripgrep](https://github.com/BurntSushi/ripgrep)
+
+## Platform recipes
+
+Select FastAPI (default) or Litestar with `papilio new orders --api litestar`.
+The engine is recorded in `[tool.papilio]`. The web factory reads `api` from YAML.
+Use `papilio add api auth` to opt in and bind your own verifier and authorizer
+in the app's providers. FastAPI's protocol bindings require papilio-api 0.5.1.
+An unprotected controller needs no store. A protected route declares its own
+scope and permission. Native error classes in controller mappings supply
+their response status to OpenAPI. Declare additional statuses for custom converters.
+
+Use `papilio add platform sms` to generate `platform/sms/config.py` and
+`platform/sms/providers.py`. Add fields to SmsConfig and register clients in
+`provider(options)`. Use Pydantic secret types for credentials. The bootstrap
+receives the typed section and exposes it through Dishka. A repeat add keeps
+the existing module and YAML. Use `--dry-run` to review changes.
+
+Use `papilio add storage local` and/or `papilio add storage s3`. Install the
+updated project, create your local directories and configure named destinations.
+S3 uses the AWS credential chain by default. Keep credentials out of YAML.
+
+```yaml
+storage:
+  public:
+    driver: local
+    root: /data/public
+  archive:
+    driver: s3
+    bucket: example-archive
+    options:
+      region_name: eu-west-1
+```
+
+Inject `Annotated[Storage, FromComponent("archive")]` using
+`papilio_files.storage.aio.Storage` and `dishka.FromComponent`. The async
+container owns each opened S3 connection. The app can also open a connection
+from runtime settings using `S3Storage.connect`.
+
+For multiple bots set `PAPILIO_BOT__BOTS__SUPPORT__TOKEN` and
+`PAPILIO_BOT__BOTS__ALERTS__TOKEN`. Each name selects a Dishka component.
+`orders run bot` polls all configured tokens and discovers routers in app bot modules.
+
+`orders config validate` loads settings. `orders config show db` lists field names
+without values. `orders inspect routes` lists route modules. `orders doctor`
+validates dependency wiring. `orders doctor db` and `orders doctor redis`
+probe configured connections. Use `orders run api stream worker scheduler relay`
+only after installing those integrations and configuring the external services.

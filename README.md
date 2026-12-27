@@ -12,20 +12,96 @@
 
 The starter uses Python 3.13 or 3.14, FastAPI and Dishka.
 Add SQLAlchemy with SQLite using `papilio add db`. Use
-`papilio-framework>=0.10.0` for the integration commands below.
+`papilio-framework>=1.0.0` for the integration commands below.
 
 ```bash
 python -m pip install papilio-framework
 papilio new orders
 cd orders
 python -m pip install -e .
-orders run web
+orders run api
 ```
 
 Open [the API docs](http://127.0.0.1:8000/docs) and run
 `papilio add app billing` to create your first app. The starter discovers
 routers, providers and CLI commands. Select processes and configure the
 server in `config.yml`. [Configure and run a generated app](docs/README.md#configure-and-run)
+
+## How the project starts
+
+Solid arrows point from a module to what it imports. The dotted arrow marks
+startup discovery. Only the entry points assemble the application. The
+Procfile names the factories to launch in separate processes.
+
+```mermaid
+flowchart TD
+    entry["app.py"] --> boot["bootstrap/cli.py"]
+    boot --> run["cli/run.py · Procfile"]
+    boot --> discover["bootstrap/discovery.py"]
+    factories["bootstrap/api.py · stream.py · tasks.py"] --> discover
+    factories --> config["bootstrap/config.py"]
+    boot --> config
+    config --> settings["platform/*/config.py"]
+    factories --> di["bootstrap/container.py"]
+    boot --> di
+    di --> discover
+    di --> providers["platform/*/providers.py"]
+    discover -.-> apps["apps"]
+    providers --> settings
+    apps --> libs["Papilio packages"]
+    providers --> libs
+```
+
+`bootstrap/config.py` combines the selected settings. `discovery.py` finds modules and `container.py` collects providers. Each factory owns the lifetime of its container. A provider in
+an app binds its implementation to the interface the caller requests.
+For example, the access app can supply the verifier used by a storage
+controller without the platform importing either app.
+
+Register an app's own settings in its `providers.py` with `SettingsProvider`.
+Adding a controller or service requires no edits to bootstrap or platform.
+HTTP limits live in `platform/api/ratelimit.py`. With Outbox enabled,
+`create_app` and `create_relay` in `bootstrap/stream.py` start separate processes.
+
+## Where a feature lives
+
+These examples follow a billing feature. The starter creates empty sections.
+Add implementation files as the feature grows.
+
+```mermaid
+flowchart LR
+    subgraph Modular
+        direction TB
+        M["apps/billing/api"] --> C["billing/contracts"]
+        S["billing/services"] --> C
+        I["billing/postgres"] --> D["billing/domain"]
+        C --> D
+        P["billing/providers.py"] --> S
+        P --> I
+    end
+    subgraph Layered
+        direction TB
+        A["apps/api/billing.py"] --> B["contracts/billing.py"]
+        L["services/billing.py"] --> B
+        F["providers/billing.py"] --> L
+        F --> G["postgres/billing.py"]
+        G --> H["domain/billing.py"]
+        B --> H
+    end
+    subgraph MVC
+        direction TB
+        X["apps/controllers/billing.py"] --> Y["contracts/billing.py"]
+        X --> V["views/billing.py"]
+        T["providers/billing.py"] --> U["services/billing.py"]
+        U --> Y
+        Y --> Z["models/billing.py"]
+    end
+```
+
+In the modular layout, group related files under one app. The layered layout
+groups files by responsibility. MVC separates rendering from the controller.
+At runtime a controller calls a service through its contract. Dishka resolves
+that contract using the provider, so the controller never constructs the
+repository. A CLI command or worker can reuse the same contract.
 
 ## Build your way
 
@@ -100,3 +176,27 @@ a specific app or layer with a code-only scan.
 ## Maintain a project
 
 [Run tests](docs/README.md#verify-the-generated-app) · [Check a scope](docs/README.md#check-part-of-a-project) · [Recover platform files](docs/README.md#recover-starter-platform-files) · [Contributing](CONTRIBUTING.md) · [MIT License](LICENSE)
+
+## Choose a backend and extend the project
+
+Use `papilio new orders --api litestar` to select Litestar at creation time.
+FastAPI is the default. In a project, preview changes with `--dry-run`.
+
+```bash
+papilio add platform sms
+papilio add db postgres
+papilio add security passwords
+papilio add storage local
+papilio add storage s3
+papilio add stream nats
+papilio add stream outbox
+papilio add tasks nats-jetstream --results redis
+papilio add bot
+python -m pip install -e .
+orders config validate
+orders inspect providers
+orders doctor
+```
+
+A custom platform owns its typed options and provider. The generator connects
+both to the same container as the apps. Read the [configuration examples](docs/README.md#platform-recipes).

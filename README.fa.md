@@ -12,27 +12,95 @@
 
 قالب پایه با پایتون ۳.۱۳ یا ۳.۱۴، FastAPI و Dishka اجرا می‌شود.
 با `papilio add db` می‌توانی SQLAlchemy و SQLite را اضافه کنی.
-برای دستورهای integration این راهنما از نسخهٔ ۰٫۴٫۰ یا جدیدتر استفاده کن.
+برای دستورهای integration این راهنما از نسخهٔ ۱٫۰٫۰ یا جدیدتر استفاده کن.
 
 ```bash
 python -m pip install papilio-framework
 papilio new orders
 cd orders
 python -m pip install -e .
-orders run web
+orders run api
 ```
 
-در ترمینال دیگری:
+[مستندات API](http://127.0.0.1:8000/docs) را باز کنید.
+با `papilio add app billing` اولین اپ را بسازید.
+فرمان‌های CLI و کنترلرها هنگام راه‌اندازی کشف می‌شوند.
+[تنظیم و اجرای پروژه](docs/README.md#configure-and-run)
 
-```console
-$ curl -sS http://127.0.0.1:8000/health
-{"data":{"name":"orders","status":"ok"},"success":true}
+## راه‌اندازی پروژه
+
+هر پیکان پیوسته از فایل مصرف‌کننده به چیزی می‌رود که import می‌کند.
+پیکان نقطه‌چین کشف خودکار ماژول‌ها را هنگام راه‌اندازی نشان می‌دهد.
+در Procfile فقط فرمان اجرای فرایندها نوشته می‌شود.
+
+```mermaid
+flowchart TD
+    entry["app.py"] --> boot["bootstrap/cli.py"]
+    boot --> run["cli/run.py · Procfile"]
+    boot --> discover["bootstrap/discovery.py"]
+    factories["bootstrap/api.py · stream.py · tasks.py"] --> discover
+    factories --> config["bootstrap/config.py"]
+    boot --> config
+    config --> settings["platform/*/config.py"]
+    factories --> di["bootstrap/container.py"]
+    boot --> di
+    di --> discover
+    di --> providers["platform/*/providers.py"]
+    discover -.-> apps["apps"]
+    providers --> settings
+    apps --> libs["Papilio packages"]
+    providers --> libs
 ```
 
-قالب، routerها، providerهای مربوط به قابلیت‌ها و فرمان‌های CLI را خودکار
-پیدا می‌کند. هاست، پورت، فرایندهای فعال و اتصال دیتابیس را در `config.yml`
-تنظیم کن. فرمان‌های پروژه مثل `orders health show` با وابستگی‌های Dishka
-اجرا می‌شوند. [تنظیم و اجرای پروژه](docs/README.md#configure-and-run)
+تنظیمات ابزارهای انتخاب‌شده در `bootstrap/config.py` کنار هم قرار می‌گیرند.
+`discovery.py` ماژول‌ها را پیدا می‌کند و `container.py` وابستگی‌ها را جمع می‌کند و هر فرایند کانتینر خودش را می‌سازد و می‌بندد.
+برای مثال، اپ دسترسی می‌تواند بررسی توکن را تأمین کند و کنترلر فایل از آن استفاده کند.
+برای این کار Platform هیچ‌کدام از این دو اپ را import نمی‌کند.
+
+برای افزودن سرویس و کنترلر، فقط داخل اپ کار کنید. تنظیمات اختصاصی اپ را
+می‌توانید با `SettingsProvider` در همان `providers.py` ثبت کنید.
+محدودیت درخواست در `platform/api/ratelimit.py` است. در صورت انتخاب Outbox،
+`create_app` و `create_relay` در `bootstrap/stream.py` دو فرایند مستقل را می‌سازند.
+
+## ساختار هر قابلیت
+
+این نمونه مسیر فایل‌های یک قابلیت صورتحساب را نشان می‌دهد.
+قالب اولیه بخش‌ها را خالی می‌سازد تا پیاده‌سازی را متناسب با نیاز پروژه اضافه کنید.
+
+```mermaid
+flowchart LR
+    subgraph Modular
+        direction TB
+        M["apps/billing/api"] --> C["billing/contracts"]
+        S["billing/services"] --> C
+        I["billing/postgres"] --> D["billing/domain"]
+        C --> D
+        P["billing/providers.py"] --> S
+        P --> I
+    end
+    subgraph Layered
+        direction TB
+        A["apps/api/billing.py"] --> B["contracts/billing.py"]
+        L["services/billing.py"] --> B
+        F["providers/billing.py"] --> L
+        F --> G["postgres/billing.py"]
+        G --> H["domain/billing.py"]
+        B --> H
+    end
+    subgraph MVC
+        direction TB
+        X["apps/controllers/billing.py"] --> Y["contracts/billing.py"]
+        X --> V["views/billing.py"]
+        T["providers/billing.py"] --> U["services/billing.py"]
+        U --> Y
+        Y --> Z["models/billing.py"]
+    end
+```
+
+در ساختار ماژولار، فایل‌های هر اپ کنار هم‌اند. در ساختار لایه‌ای، فایل‌های هم‌وظیفه
+کنار هم قرار می‌گیرند. در MVC نمایش خروجی از کنترلر جداست.
+هنگام اجرا، کنترلر از طریق قرارداد سرویس را صدا می‌زند و Dishka پیاده‌سازی ثبت‌شده
+در Provider را به آن می‌دهد. دستور CLI یا Worker هم می‌تواند از همان قرارداد استفاده کند.
 
 ## ساختار دلخواهت را انتخاب کن
 
@@ -109,3 +177,29 @@ papilio tool graphify --help
 ## نگهداری پروژه
 
 [اجرای تست‌ها](docs/README.md#verify-the-generated-app) · [بررسی یک محدوده](docs/README.md#check-part-of-a-project) · [بازیابی platform](docs/README.md#recover-starter-platform-files) · [مشارکت](CONTRIBUTING.md) · [مجوز MIT](LICENSE)
+
+## انتخاب وب‌فریمورک و افزودن امکانات
+
+برای ساخت پروژه با Litestar از `papilio new orders --api litestar` استفاده کن.
+پیش‌فرض FastAPI است. قبل از اعمال تغییرات می‌توانی خروجی هر دستور را با
+`--dry-run` بررسی کنی.
+
+```bash
+papilio add platform sms
+papilio add db postgres
+papilio add security passwords
+papilio add storage local
+papilio add storage s3
+papilio add stream nats
+papilio add stream outbox
+papilio add tasks nats-jetstream --results redis
+papilio add bot
+python -m pip install -e .
+orders config validate
+orders inspect providers
+orders doctor
+```
+
+برای افزودن سرویس اختصاصی، مدل تنظیمات و Provider را در `platform/sms`
+تکمیل کن. اتصال به تنظیمات نهایی و Dishka را خود Papilio انجام می‌دهد.
+[نمونهٔ تنظیمات و اجرای سرویس‌ها](docs/README.md#platform-recipes)
