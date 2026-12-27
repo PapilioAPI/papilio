@@ -3,9 +3,10 @@ from contextlib import asynccontextmanager
 
 from dishka import AsyncContainer, make_async_container
 
-from ...platform.discovery import feature_modules
-from ..config import Config, load_config
-from ..providers import providers
+from .config import Config, load_config
+from .discovery import feature_modules
+from .integrations import command_context
+from .providers import providers
 
 
 @asynccontextmanager
@@ -16,7 +17,7 @@ async def command_scope(config: Config | None = None) -> AsyncGenerator[AsyncCon
     bindings = providers(settings, modules[discovery.providers])
     async with (
         make_async_container(*bindings) as container,
-        settings.command_context(container),
+        command_context(settings, container),
         container() as scope,
     ):
         yield scope

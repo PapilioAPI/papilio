@@ -6,7 +6,7 @@ from $package.platform.$instance.providers import TaskiqConfig, build
 
 def test_workers_share_a_nats_queue_group() -> None:
     options = TaskiqConfig(url=SecretStr("$url"), queue="test.jobs")
-    app = build(options, ("$package.apps",))
+    app = build(options, ())
     router = NatsRouter()
 
     @router.task

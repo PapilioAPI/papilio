@@ -7,8 +7,9 @@ from papilio_api.fastapi import Controller, FastAPI, error_handlers
 from papilio_api.fastapi.dependencies.dishka import DishkaRoute, setup_dishka
 from papilio_tools.discovery import classes, load_modules, objects
 
-from ..platform.discovery import feature_modules
 from .config import Config, load_config
+from .discovery import feature_modules
+from .integrations import auth_store, setup_web
 from .providers import providers
 
 
@@ -32,6 +33,7 @@ def create_app(
 
     options = settings.fastapi
     app = FastAPI(
+        auth_store=auth_store,
         title=options.title or settings.name,
         description=options.description,
         version=options.version,
@@ -50,5 +52,5 @@ def create_app(
     for router in routers.values():
         app.include_router(router)
     setup_dishka(container, app)
-    settings.setup_web(app, container)
+    setup_web(settings, app, container)
     return app

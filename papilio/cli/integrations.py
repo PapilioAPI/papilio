@@ -49,7 +49,7 @@ def _web_hooks(names: Sequence[str]) -> str:
             [
                 "        app.add_middleware(",
                 "            cache_setup.CacheMiddleware, container=container, "
-                "enabled=self.cache is not None",
+                "enabled=config.cache is not None",
                 "        )",
             ]
         )
@@ -57,15 +57,16 @@ def _web_hooks(names: Sequence[str]) -> str:
         if "redis" in names:
             lines.extend(
                 [
-                    "        options = self.ratelimit",
-                    '        if options and options.backend == "redis" and self.redis is not None:',
+                    "        options = config.ratelimit",
+                    '        if options and options.backend == "redis" '
+                    "and config.redis is not None:",
                     "            ratelimit_redis_setup.setup(app, options, container)",
                     "        else:",
                     "            ratelimit_setup.setup(app, options)",
                 ]
             )
         else:
-            lines.append("        ratelimit_setup.setup(app, self.ratelimit)")
+            lines.append("        ratelimit_setup.setup(app, config.ratelimit)")
     return "\n".join(lines) or "        pass"
 
 
@@ -73,38 +74,73 @@ def directory_name(name: str) -> str:
     return "es" if name == "elasticsearch" else name
 
 
-def installed_source(selected: Sequence[str]) -> str:
-    names = sorted(task_recipes.integration_name(key) for key in selected)
+EXTENSIONS = {"auth": "api/auth.py", "outbox": "faststream/outbox.py"}
+
+
+def _settings_source(names: Sequence[str]) -> str:
+    models: list[str] = []
+    fields: list[str] = []
+    for name in names:
+        folder = directory_name(name)
+        model = f"{name}_config.{config_type(name)}"
+        models.append(f"from ..platform.{folder} import config as {name}_config")
+        default = f"Field(default_factory={model})" if name == "db" else "None"
+        fields.append(f"    {name}: {model} | None = {default}")
+    models.sort()
+    body = "\n".join(fields) or "    pass"
+    return template("settings").substitute(
+        field_import="\nfrom pydantic import Field" if "db" in names else "",
+        imports="\n" + "\n".join(models) + "\n" if models else "",
+        fields=body,
+    )
+
+
+def _provider_imports(selected: Sequence[str], names: Sequence[str]) -> str:
+    modules = list(names)
+    if "redis" in names:
+        modules.extend(f"{name}_redis" for name in names if name in {"cache", "ratelimit"})
+        modules.sort()
+    imports = ["from ..platform.api import providers as api_setup"]
+    if "auth" in selected:
+        imports.append("from ..platform.api.auth import auth_store as auth_store")
+    if "outbox" in selected:
+        imports.append("from ..platform.faststream.outbox import outbox")
+    for name in modules:
+        module = "redis" if name in {"ratelimit_redis", "cache_redis"} else "providers"
+        folder = directory_name(name.removesuffix("_redis") if module == "redis" else name)
+        imports.append(f"from ..platform.{folder} import {module} as {name}_setup")
+    imports.sort(key=lambda line: line.split(" import ")[0])
+    return "\n".join(imports)
+
+
+def _provider_source(selected: Sequence[str], names: Sequence[str], workers: set[str]) -> str:
     result_workers = {
         broker.instance
         for key in selected
         if (broker := task_recipes.broker_for(key)) and broker.results
     }
     shared = "cache" in names and "redis" in names
-    modules = list(names)
-    if "redis" in names:
-        modules.extend(f"{name}_redis" for name in names if name in {"cache", "ratelimit"})
-        modules.sort()
-    imports: list[str] = []
-    for name in modules:
-        module = "redis" if name in {"ratelimit_redis", "cache_redis"} else "providers"
-        folder = directory_name(name.removesuffix("_redis") if module == "redis" else name)
-        imports.append(f"from ..platform.{folder} import {module} as {name}_setup")
-    fields: list[str] = []
-    providers = ["        bindings: list[Provider] = []"]
+    providers = ["        bindings = [api_setup.provider(config.fastapi)]"]
+    if "outbox" in selected:
+        providers.append("        settings.provide(lambda: outbox, provides=type(outbox))")
+    if workers:
+        sections = sorted("stream" if item == "faststream" else item for item in workers)
+        arguments = ", ".join(f'"{item}"' for item in sections)
+        providers.append(f"        modules = feature_modules(config.discovery.roots, {arguments})")
     for name in names:
-        model = f"{name}_setup.{config_type(name)}"
-        default = f"Field(default_factory={model})" if name == "db" else "None"
-        fields.append(f"    {name}: {model} | None = {default}")
+        providers.append(f"        if config.{name} is not None:")
+        providers.append(
+            f"            settings.provide(lambda: config.{name}, provides=type(config.{name}))"
+        )
         if name == "ratelimit":
             continue
-        providers.append(f"        if self.{name} is not None:")
         if name == "celery":
             providers.extend(
                 [
                     "            from .celery_runtime import create_runtime",
                     "",
-                    "            celery = celery_setup.provider(self.celery, roots)",
+                    "            celery = celery_setup.provider("
+                    "config.celery, tuple(modules['celery']))",
                     "            celery.provide(create_runtime)",
                     "            bindings.append(celery)",
                 ]
@@ -112,45 +148,57 @@ def installed_source(selected: Sequence[str]) -> str:
         elif name == "cache":
             providers.extend(
                 [
-                    '            if self.cache.backend == "memory":',
-                    "                bindings.append(cache_setup.provider(self.cache))",
+                    '            if config.cache.backend == "memory":',
+                    "                bindings.append(cache_setup.provider(config.cache))",
                     "            else:",
                     "                bindings.append(cache_redis_setup.provider("
-                    "self.cache, self.redis, name))"
+                    "config.cache, config.redis, config.name))"
                     if shared
                     else '                raise ValueError("Run papilio add redis first.")',
                 ]
             )
         else:
-            args = (
-                f"self.{name}, roots"
-                if name.partition("_")[0] in task_recipes.ENGINES
-                else f"self.{name}"
-            )
+            args = f"config.{name}"
+            engine = name.partition("_")[0]
+            if engine in workers:
+                section = "stream" if engine == "faststream" else engine
+                args += f', tuple(modules["{section}"])'
             if name in result_workers:
-                providers.append("            if self.redis is None:")
+                providers.append("            if config.redis is None:")
                 providers.append(
                     f'                raise ValueError("Enable redis for {name} results.")'
                 )
                 if name.partition("_")[0] == "taskiq":
-                    args += ", self.redis"
-            providers.append(f"            bindings.append({name}_setup.provider({args}))")
+                    args += ", config.redis"
+            providers.append(f"            binding = {name}_setup.provider({args})")
+            providers.append("            bindings.append(binding)")
     providers.append("        return bindings")
+    return "\n".join(line[4:] for line in providers)
+
+
+def integration_sources(selected: Sequence[str]) -> dict[str, str]:
+    names = sorted(task_recipes.integration_name(key) for key in selected if key not in EXTENSIONS)
+    workers = {name.partition("_")[0] for name in names} & set(task_recipes.ENGINES)
+    imports = _provider_imports(selected, names)
+    providers = _provider_source(selected, names, workers)
+    settings = _settings_source(names)
     caching = "cache" in names
     web = _web_hooks(names)
-    return template("installed").substitute(
+    hooks = "\n".join(line[4:] for line in web.splitlines())
+    wiring = template("integrations").substitute(
         null_import="" if caching else ", nullcontext",
-        field_import="\nfrom pydantic import Field" if "db" in names else "",
-        imports="\n" + "\n".join(imports) + "\n" if imports else "",
-        fields="\n".join(fields) + "\n" if fields else "",
-        providers="\n".join(providers) if names else "        return []",
-        web=web,
+        imports=imports,
+        discovery="from .discovery import feature_modules\n" if workers else "",
+        auth="" if "auth" in selected else "\nauth_store = None\n",
+        providers=providers,
+        web=hooks,
         command=(
-            "        return cache_setup.bind(container, self.cache is not None)"
+            "    return cache_setup.bind(container, config.cache is not None)"
             if caching
-            else "        return nullcontext()"
+            else "    return nullcontext()"
         ),
     )
+    return {"settings.py": settings, "integrations.py": wiring}
 
 
 def _read(path: Path) -> str:
@@ -168,14 +216,17 @@ def _new(changes: dict[Path, str], path: Path, text: str, *, installed: bool) ->
 
 def _check_starter(base: Path, current: Sequence[str]) -> None:
     platform = base / "bootstrap"
-    registry = platform / "installed.py"
-    if not registry.is_file() or _read(registry) != installed_source(current):
-        raise ValueError("Missing or edited bootstrap/installed.py. Compare with a fresh starter.")
+    for filename, source in integration_sources(current).items():
+        registry = platform / filename
+        if not registry.is_file() or _read(registry) != source:
+            raise ValueError(
+                f"Missing or edited bootstrap/{filename}. Compare with a fresh starter."
+            )
     for path, hook in (
         (platform / "config.py", "Integrations"),
         (platform / "providers.py", "integration_providers"),
         (platform / "api.py", "setup_web"),
-        (base / "bootstrap" / "cli/scope.py", "command_context"),
+        (platform / "scope.py", "command_context"),
     ):
         if not path.is_file() or hook not in _read(path):
             raise ValueError(f"Missing integration hook in {path.relative_to(base)}.")
@@ -184,7 +235,7 @@ def _check_starter(base: Path, current: Sequence[str]) -> None:
 def _processes(
     changes: dict[Path, str], base: Path, commands: Mapping[str, str], *, installed: bool
 ) -> None:
-    procfile = base / "bootstrap" / "cli" / "Procfile"
+    procfile = base / "cli" / "Procfile"
     before = changes.get(procfile) or _read(procfile)
     text = before
     existing = {line.partition(":")[0].strip(): line for line in text.splitlines()}
@@ -209,8 +260,8 @@ def _worker_files(
         source = template("aiogram").substitute()
         test = template("test_aiogram").substitute(package=package)
         bot = template("bot").substitute()
-        _new(changes, base / "bootstrap" / "cli/bot.py", bot, installed=installed)
-        commands = {"bot": f"python -m {package}.bootstrap.cli.bot"}
+        _new(changes, base / "bootstrap" / "bot.py", bot, installed=installed)
+        commands = {"bot": f"python -m {package}.bootstrap.bot"}
     else:
         broker = task_recipes.broker_for(key)
         assert broker is not None
@@ -295,6 +346,32 @@ def _integration_templates(name: str, package: str) -> tuple[str, str]:
     return source, test
 
 
+def _bootstrap_files(base: Path, selected: Sequence[str]) -> dict[Path, str]:
+    changes: dict[Path, str] = {}
+    for filename, source in integration_sources(selected).items():
+        target = base / "bootstrap" / filename
+        if _read(target) != source:
+            changes[target] = source
+    return changes
+
+
+def _extension_files(
+    changes: dict[Path, str], base: Path, key: str, selected: Sequence[str], *, installed: bool
+) -> None:
+    platform = base / "platform"
+    package = base.name
+    names = {task_recipes.integration_name(item) for item in selected}
+    if key == "outbox":
+        if not {"db", "faststream"}.issubset(names):
+            raise ValueError("Add db and a default FastStream broker before outbox.")
+        relay = template("relay").substitute()
+        _new(changes, base / "bootstrap/relay.py", relay, installed=installed)
+        command = f"papilio-faststream worker run {package}.bootstrap.relay:create_app --factory"
+        _processes(changes, base, {"outbox": command}, installed=installed)
+    content = template(key).substitute()
+    _new(changes, platform / EXTENSIONS[key], content, installed=installed)
+
+
 def integration_files(
     root: Path,
     package: str,
@@ -304,11 +381,8 @@ def integration_files(
 ) -> dict[Path, str]:
     base = root / "src" / package
     platform = base / "platform"
-    registry = base / "bootstrap" / "installed.py"
     _check_starter(base, current)
-    changes: dict[Path, str] = {}
-    if selected != current:
-        changes[registry] = installed_source(selected)
+    changes = _bootstrap_files(base, selected)
     tests = root / "tests" / "integration"
     previous = {task_recipes.integration_name(key): key for key in current}
     requested = {task_recipes.integration_name(key) for key in additions}
@@ -317,6 +391,9 @@ def integration_files(
         if name not in requested:
             continue
         installed = name in previous
+        if key in EXTENSIONS:
+            _extension_files(changes, base, key, selected, installed=installed)
+            continue
         if installed and key != previous[name]:
             _enable_results(changes, base, previous[name], key)
             continue
@@ -364,7 +441,12 @@ def read_selection(settings: Mapping[str, object]) -> list[str]:
 def merge_selection(current: Sequence[str], additions: Sequence[object]) -> list[str]:
     selected: dict[str, str] = {}
     for key in (*current, *additions):
-        if not isinstance(key, str) or key not in DEFAULTS and not task_recipes.broker_for(key):
+        if (
+            not isinstance(key, str)
+            or key not in DEFAULTS
+            and key not in EXTENSIONS
+            and not task_recipes.broker_for(key)
+        ):
             raise ValueError(f"Unknown integration: {key!r}.")
         name = task_recipes.integration_name(key)
         existing = selected.setdefault(name, key)

@@ -12,7 +12,7 @@ def test_jetstream_worker_settings() -> None:
         broker_options={"pull_consume_batch": 4},
         consumer_config={"max_deliver": 3},
     )
-    app = build(options, ("$package.apps",))
+    app = build(options, ())
     router = NatsRouter()
 
     @router.task

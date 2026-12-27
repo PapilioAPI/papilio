@@ -3,5 +3,5 @@ from $package.platform.$engine.providers import $config, build
 
 def test_${engine}_composition() -> None:
     options = $config($arguments)
-    app = build(options, ("$package.apps",))
+    app = build(options, ())
     assert app is not None

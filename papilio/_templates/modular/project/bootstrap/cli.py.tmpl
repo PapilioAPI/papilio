@@ -7,9 +7,9 @@ import typer
 from papilio_cli.commands import Commands
 from papilio_tools.discovery import load_modules, objects
 
-from ...platform.discovery import feature_modules
-from ..config import Config, load_config
-from .run import run_processes
+from ..cli.run import run_processes
+from .config import Config, load_config
+from .discovery import feature_modules
 from .scope import command_scope
 
 
@@ -53,12 +53,7 @@ def create_cli(
     for module in load_modules(*sections[discovery.cli]):
         for commands in objects(module, Commands):
             owner = $cli_owner
-            feature = module.__name__.rsplit(".", 1)[-1]
             group = groups[owner]
-            if feature != owner:
-                child = typer.Typer()
-                group.add_typer(child, name=feature.replace("_", "-"))
-                group = child
             commands.register(group, scope, error_handlers=error_handlers)
     for name, group in groups.items():
         cli.add_typer(group, name=name.replace("_", "-"))

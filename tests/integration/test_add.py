@@ -131,8 +131,8 @@ def test_add_cache_wires_config_providers_and_execution_once(project: Path) -> N
     assert "0.1.1" in cache.specifier
     config = source / "bootstrap" / "config.py"
     web = source / "bootstrap" / "api.py"
-    cli = source / "bootstrap/cli/scope.py"
-    registry = source / "bootstrap/installed.py"
+    cli = source / "bootstrap/scope.py"
+    registry = source / "bootstrap/integrations.py"
     assert "cache_setup.provider" in registry.read_text()
     assert "cache_setup.CacheMiddleware" in registry.read_text()
     assert "cache_setup.bind" in registry.read_text()
@@ -172,8 +172,8 @@ def test_cache_preserves_custom_python_and_survives_reset(project: Path) -> None
     assert config.read_text() == custom
     result = runner.invoke(main, ["reset", "platform", "--apply", "--path", str(project)])
     assert result.exit_code == 0, result.output
-    assert "cache_setup.CacheMiddleware" in (package / "bootstrap/installed.py").read_text()
-    assert "settings.setup_web" in (package / "bootstrap/api.py").read_text()
+    assert "cache_setup.CacheMiddleware" in (package / "bootstrap/integrations.py").read_text()
+    assert "setup_web(settings, app, container)" in (package / "bootstrap/api.py").read_text()
     assert (package / "platform/cache/providers.py").is_file()
 
 
@@ -226,9 +226,7 @@ def test_add_rolls_back_after_a_late_write_failure(
     assert snapshot() == before
 
 
-@pytest.mark.parametrize(
-    "file", ["bootstrap/config.py", "bootstrap/api.py", "bootstrap/cli/scope.py"]
-)
+@pytest.mark.parametrize("file", ["bootstrap/config.py", "bootstrap/api.py", "bootstrap/scope.py"])
 def test_missing_cache_hooks_are_reported_before_writes(project: Path, file: str) -> None:
     source = project / "src/orders_demo"
     path = source / file

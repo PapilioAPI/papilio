@@ -1,19 +1,19 @@
 $stdlib
 $imports
 
-from ..discovery import feature_modules$local_imports
-${extra}from .config import $config as ${config}$runtime
+$local_imports${extra}from .config import $config as ${config}$runtime
 
 
 ${factory}def build($arguments) -> transport.${prefix}App$generic:
 $construct
-    sections = feature_modules(roots, "$section")
-    for module in load_modules(*sections["$section"]):
+    for module in load_modules(*modules):
         if "$router" in vars(module):
             router = get(module, "$router", kind=transport.${prefix}Router)
             app.include_router(router)
     return app
 
 
-def provider(options: $config, roots: tuple[str, ...]$provider_args) -> Provider:
+def provider(
+    options: $config, modules: tuple[str, ...]$provider_args
+) -> Provider:
 $provider

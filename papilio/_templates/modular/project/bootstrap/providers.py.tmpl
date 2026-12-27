@@ -5,13 +5,14 @@ from papilio_tools.discovery import load_modules, objects
 from papilio_tools.settings.dishka import SettingsProvider
 
 from .config import Config
+from .integrations import integration_providers
 
 
 def providers(config: Config, modules: Sequence[str]) -> list[Provider]:
     settings = SettingsProvider(config)
     if type(config) is not Config:
         settings.alias(type(config), provides=Config)
-    bindings = [settings, *config.integration_providers(config.name, config.discovery.roots)]
+    bindings = [settings, *integration_providers(config, settings)]
     features = load_modules(*modules)
     declared = {
         id(provider): provider for module in features for provider in objects(module, Provider)

@@ -279,7 +279,7 @@ def adapter(broker: Broker, section: str) -> str:
         stdlib = _async_imports(broker)
         runner = broker.transport == "memory"
         # FastStream sends events without registering the worker's subscriptions.
-        source = "app = build(options, roots)"
+        source = "app = build(options, modules)"
         if broker.engine == "faststream":
             source = construct.strip()
             factory = _faststream_factory(broker, imports)
@@ -293,8 +293,8 @@ def adapter(broker: Broker, section: str) -> str:
                         "from taskiq.serializers import JSONSerializer",
                     ]
                 )
-                local_imports = "\nfrom ..redis.config import RedisConfig"
-                source = "app = build(options, roots, redis)"
+                local_imports = "from ..redis.config import RedisConfig\n"
+                source = "app = build(options, modules, redis)"
                 provider_args = ", redis: RedisConfig | None"
                 factory = _template("taskiq-results").substitute() + "\n\n\n"
                 readers = _template("taskiq-reader").substitute(instance=broker.instance)
@@ -323,7 +323,7 @@ def adapter(broker: Broker, section: str) -> str:
             kind = "capo" if broker.transport == "sqs" else "aio"
             imports.append(f"from {broker.module}.{kind} import SQSBroker, SQSQueue")
     imports.append("from papilio_tools.discovery import get, load_modules")
-    arguments = f"options: {broker.config}, roots: tuple[str, ...]"
+    arguments = f"options: {broker.config}, modules: tuple[str, ...]"
     if task_results:
         arguments += ", redis: RedisConfig | None = None"
     if task_results or broker.key == "taskiq-nats-jetstream":

@@ -16,9 +16,10 @@ from tomlkit.items import Array, Table
 from .catalog import Capability
 from .integrations import (
     DEFAULTS,
+    EXTENSIONS,
     directory_name,
-    installed_source,
     integration_files,
+    integration_sources,
     merge_selection,
     read_selection,
 )
@@ -136,7 +137,7 @@ def _config_defaults(package: str, entries: Sequence[Capability]) -> dict[str, d
                     "ttl": 3600,
                     "namespace": f"{package}:{broker.instance}",
                 }
-        elif key:
+        elif key and key not in EXTENSIONS:
             defaults[key] = dict(DEFAULTS[key])
     for entry in entries:
         if entry.group in {"cache", "ratelimit"} and entry.name in ("redis", "layered"):
@@ -358,10 +359,15 @@ def doctor(root: Path) -> list[str]:
     if quota_fields.get("backend") == "redis":
         if not isinstance(redis, dict) or not (integrations / "ratelimit/redis.py").is_file():
             issues.append("Shared quotas require papilio add ratelimit redis and enabled Redis.")
-    registry = base / "bootstrap" / "installed.py"
-    if not registry.is_file() or registry.read_text(encoding="utf-8") != installed_source(selected):
-        issues.append("bootstrap/installed.py does not match the selected integrations.")
+    bootstrap_issues = _check_bootstrap(base, selected)
+    issues.extend(bootstrap_issues)
     for key in selected:
+        if key in EXTENSIONS:
+            if not (integrations / EXTENSIONS[key]).is_file():
+                issues.append(f"Missing platform/{EXTENSIONS[key]}.")
+            if key == "outbox" and not (base / "bootstrap/relay.py").is_file():
+                issues.append("Missing bootstrap/relay.py.")
+            continue
         name = integration_name(key)
         folder = integrations / directory_name(name)
         if not (folder / "providers.py").is_file() or not (folder / "config.py").is_file():
@@ -374,6 +380,15 @@ def doctor(root: Path) -> list[str]:
         issues.extend(missing)
         errors = _check_section(name, data)
         issues.extend(errors)
+    return issues
+
+
+def _check_bootstrap(base: Path, selected: Sequence[str]) -> list[str]:
+    issues: list[str] = []
+    for filename, expected in integration_sources(selected).items():
+        registry = base / "bootstrap" / filename
+        if not registry.is_file() or registry.read_text(encoding="utf-8") != expected:
+            issues.append(f"bootstrap/{filename} does not match the selected integrations.")
     return issues
 
 

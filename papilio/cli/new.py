@@ -9,7 +9,7 @@ from sys import stdlib_module_names
 
 from .agents import agent_files
 from .features import write_new_files
-from .integrations import installed_source
+from .integrations import integration_sources
 from .layouts import Layout
 
 
@@ -50,7 +50,8 @@ def create_project(
     }
     template_dir = sources.joinpath("modular")
     changes = _render(template_dir, target, values)
-    changes[target / "src" / package / "bootstrap" / "installed.py"] = installed_source([])
+    for filename, source in integration_sources([]).items():
+        changes[target / "src" / package / "bootstrap" / filename] = source
     changes[target / "config.yml"] = changes[target / "config.example.yml"]
     changes.update(instructions)
     write_new_files(changes, new_root=target)

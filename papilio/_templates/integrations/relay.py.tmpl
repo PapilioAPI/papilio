@@ -1,0 +1,22 @@
+from faststream import FastStream
+from papilio_db.sqlalchemy import Engine
+
+from ..platform.faststream.outbox import outbox
+from ..platform.faststream.providers import create_transport
+from .config import load_config
+
+
+def create_app() -> FastStream:
+    settings = load_config()
+    db = settings.db
+    stream = settings.faststream
+    if db is None or stream is None:
+        raise ValueError("Enable db and faststream before starting the relay.")
+    url = db.url.get_secret_value()
+    if not url.startswith("postgresql+"):
+        raise ValueError("The outbox needs an asynchronous PostgreSQL URL.")
+    target = create_transport(stream)
+    engine = Engine(url, **db.engine_options())
+    app = outbox.create_relay(engine.native, target=target)
+    app.after_shutdown(engine.close)
+    return app

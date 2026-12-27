@@ -1,8 +1,11 @@
+from functools import partial
+
 from dishka import Provider
 
 from ..platform.celery.runtime import TaskRuntime
-from ..platform.discovery import feature_modules
 from .config import Config
+from .discovery import feature_modules
+from .integrations import command_context
 from .providers import providers
 
 
@@ -12,4 +15,4 @@ def create_runtime(config: Config) -> TaskRuntime:
         modules = feature_modules(discovery.roots, discovery.providers)
         return providers(config, modules[discovery.providers])
 
-    return TaskRuntime(bindings, config.command_context)
+    return TaskRuntime(bindings, partial(command_context, config))

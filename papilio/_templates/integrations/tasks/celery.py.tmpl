@@ -1,5 +1,5 @@
     def open_app(runtime: TaskRuntime) -> Generator[transport.${prefix}App]:
-        with build(options, roots) as app:
+        with build(options, modules) as app:
             runtime.attach(app)
             try:
                 yield app

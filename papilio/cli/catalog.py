@@ -84,7 +84,7 @@ _PACKAGES = (
     Capability(
         "ratelimit",
         "memory",
-        "papilio-api[fastapi-rate-limit]>=0.4.2,<0.5",
+        "papilio-api[fastapi-rate-limit]>=0.5.0,<0.6",
         "Limit HTTP requests by client address in one process.",
         "recipe",
         "ratelimit",
@@ -92,14 +92,14 @@ _PACKAGES = (
     Capability(
         "ratelimit",
         "redis",
-        "papilio-api[rate-limit-redis]>=0.4.2,<0.5",
+        "papilio-api[rate-limit-redis]>=0.5.0,<0.6",
         "Share HTTP quotas through the application Redis client.",
         "recipe",
     ),
-    Capability("api", "files", "papilio-api[files]>=0.4.2,<0.5", "Checked uploads and downloads."),
-    Capability("api", "fastapi", "papilio-api[fastapi-dishka]>=0.4.2,<0.5", "FastAPI with Dishka."),
+    Capability("api", "files", "papilio-api[files]>=0.5.0,<0.6", "Checked uploads and downloads."),
+    Capability("api", "fastapi", "papilio-api[fastapi-dishka]>=0.5.0,<0.6", "FastAPI with Dishka."),
     Capability(
-        "api", "litestar", "papilio-api[litestar-dishka]>=0.4.2,<0.5", "Litestar with Dishka."
+        "api", "litestar", "papilio-api[litestar-dishka]>=0.5.0,<0.6", "Litestar with Dishka."
     ),
     *_extras(
         "api",
@@ -373,8 +373,27 @@ def _wired(entry: Capability) -> Capability:
     return replace(entry, mode="recipe", integration=key) if key else entry
 
 
-CATALOG = tuple(map(_wired, _PACKAGES)) + tuple(
-    _task_entry(key) for key in (*_TASK_DEFAULTS, *BROKERS)
+CATALOG = (
+    tuple(map(_wired, _PACKAGES))
+    + (
+        Capability(
+            "api",
+            "auth",
+            "papilio-api[fastapi-dishka]>=0.5.0,<0.6",
+            "Register an optional AuthStore.",
+            "recipe",
+            "auth",
+        ),
+        Capability(
+            "tasks",
+            "outbox",
+            "papilio-tasks[faststream-outbox-postgresql]>=4.2.0,<5",
+            "Bind a PostgreSQL outbox to FastStream.",
+            "recipe",
+            "outbox",
+        ),
+    )
+    + tuple(_task_entry(key) for key in (*_TASK_DEFAULTS, *BROKERS))
 )
 _INTEGRATIONS = {entry.integration: entry for entry in CATALOG if entry.integration}
 _INTEGRATIONS.update({engine: _task_entry(engine) for engine in ENGINES})
@@ -404,7 +423,9 @@ def _options(group: str, names: list[str], broker: str | None) -> tuple[str, lis
     if not names and group in _DEFAULTS:
         names = [_DEFAULTS[group]]
     if group == "integration" and names == ["all"]:
-        names = [name for name in _INTEGRATIONS if "-" not in name]
+        names = [
+            name for name in _INTEGRATIONS if "-" not in name and name not in {"auth", "outbox"}
+        ]
     if not names:
         raise ValueError(f"Select an option from 'papilio list {group}'.")
     return group, names
