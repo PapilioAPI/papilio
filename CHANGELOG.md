@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.9.0
+## 0.9.1
+
+- Compose Celery from bootstrap and expose async_task from platform.celery.runtime.
 
 - Separate application assembly in `bootstrap/` from reusable adapters in `platform/`.
   Each integration has its own config and providers. The CLI, web app and worker
