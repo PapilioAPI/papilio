@@ -27,7 +27,7 @@ def _extras(
     )
 
 
-_TOOLS = "papilio-tools>=0.4.0,<0.5"
+_TOOLS = "papilio-tools>=0.5.0,<0.6"
 _PACKAGES = (
     Capability(
         "tools", "discovery", _TOOLS, "Find files, modules and providers at startup.", "bundled"
@@ -53,14 +53,15 @@ _PACKAGES = (
     Capability(
         "tools",
         "settings",
-        "papilio-tools[settings-dishka,settings-yaml]>=0.4.0,<0.5",
+        "papilio-tools[settings-dishka,settings-yaml]>=0.5.0,<0.6",
         "Typed settings, YAML and Dishka.",
     ),
     *_extras(
         "tools",
         "papilio-tools",
-        ">=0.4.0,<0.5",
+        ">=0.5.0,<0.6",
         {
+            "files": "Detect MIME types and check streaming uploads.",
             "process": "Add process.isolated for abrupt cancellation. Basic pools are bundled.",
             "numeric": "Use numeric.array for typed buffers and native math.",
             "wings": "Accelerate 64-bit integer buffers. Basic wings.query is bundled.",
@@ -83,7 +84,7 @@ _PACKAGES = (
     Capability(
         "ratelimit",
         "memory",
-        "papilio-api[fastapi-rate-limit]>=0.2.0,<0.3",
+        "papilio-api[fastapi-rate-limit]>=0.4.1,<0.5",
         "Limit HTTP requests by client address in one process.",
         "recipe",
         "ratelimit",
@@ -91,13 +92,14 @@ _PACKAGES = (
     Capability(
         "ratelimit",
         "redis",
-        "papilio-api[rate-limit-redis]>=0.2.0,<0.3",
+        "papilio-api[rate-limit-redis]>=0.4.1,<0.5",
         "Share HTTP quotas through the application Redis client.",
         "recipe",
     ),
-    Capability("api", "fastapi", "papilio-api[fastapi-dishka]>=0.2.0,<0.3", "FastAPI with Dishka."),
+    Capability("api", "files", "papilio-api[files]>=0.4.1,<0.5", "Checked uploads and downloads."),
+    Capability("api", "fastapi", "papilio-api[fastapi-dishka]>=0.4.1,<0.5", "FastAPI with Dishka."),
     Capability(
-        "api", "litestar", "papilio-api[litestar-dishka]>=0.2.0,<0.3", "Litestar with Dishka."
+        "api", "litestar", "papilio-api[litestar-dishka]>=0.4.1,<0.5", "Litestar with Dishka."
     ),
     *_extras(
         "api",

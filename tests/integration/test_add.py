@@ -69,7 +69,7 @@ def test_add_redis_previews_and_preserves_existing_config(project: Path) -> None
     active = project / "config.yml"
     active.write_text("# local custom values\nname: local\n", encoding="utf-8")
     initial = active.read_bytes()
-    adapter = project / "src" / "orders_demo" / "platform" / "integrations" / "redis.py"
+    adapter = project / "src" / "orders_demo" / "platform/redis/providers.py"
     command = ["add", "redis", "--path", str(project)]
 
     preview = runner.invoke(main, [*command, "--dry-run"], terminal_width=140)
@@ -109,7 +109,7 @@ def test_add_cache_wires_config_providers_and_execution_once(project: Path) -> N
     runner = CliRunner()
     command = ["add", "cache", "--path", str(project)]
     source = project / "src" / "orders_demo"
-    adapter = source / "platform" / "integrations" / "cache.py"
+    adapter = source / "platform/cache/providers.py"
     manifest = project / "pyproject.toml"
     result = runner.invoke(main, [*command, "--dry-run"], terminal_width=140)
     assert result.exit_code == 0, result.output
@@ -129,10 +129,10 @@ def test_add_cache_wires_config_providers_and_execution_once(project: Path) -> N
     assert "redis:" not in (project / "config.yml").read_text()
     assert "0.1.0" not in cache.specifier
     assert "0.1.1" in cache.specifier
-    config = source / "platform" / "config.py"
-    web = source / "platform" / "web.py"
-    cli = source / "cli" / "scope.py"
-    registry = source / "platform/installed.py"
+    config = source / "bootstrap" / "config.py"
+    web = source / "bootstrap" / "api.py"
+    cli = source / "bootstrap/cli/scope.py"
+    registry = source / "bootstrap/installed.py"
     assert "cache_setup.provider" in registry.read_text()
     assert "cache_setup.CacheMiddleware" in registry.read_text()
     assert "cache_setup.bind" in registry.read_text()
@@ -150,13 +150,20 @@ def test_add_all_tools_registers_every_optional_extra(project: Path) -> None:
     manifest = loads((project / "pyproject.toml").read_text(encoding="utf-8"))
     installed = [Requirement(value) for value in manifest["project"]["dependencies"]]
     (requirement,) = [value for value in installed if value.name == "papilio-tools"]
-    assert requirement.extras == {"numeric", "process", "settings-dishka", "settings-yaml", "wings"}
+    assert requirement.extras == {
+        "files",
+        "numeric",
+        "process",
+        "settings-dishka",
+        "settings-yaml",
+        "wings",
+    }
 
 
 def test_cache_preserves_custom_python_and_survives_reset(project: Path) -> None:
     runner = CliRunner()
     package = project / "src/orders_demo"
-    config = package / "platform/config.py"
+    config = package / "bootstrap/config.py"
     custom = config.read_text().replace("import BaseModel,", "import BaseModel, PositiveInt,")
     config.write_text(custom)
     for args in (["add", "cache"], ["doctor"]):
@@ -165,9 +172,9 @@ def test_cache_preserves_custom_python_and_survives_reset(project: Path) -> None
     assert config.read_text() == custom
     result = runner.invoke(main, ["reset", "platform", "--apply", "--path", str(project)])
     assert result.exit_code == 0, result.output
-    assert "cache_setup.CacheMiddleware" in (package / "platform/installed.py").read_text()
-    assert "settings.setup_web" in (package / "platform/web.py").read_text()
-    assert (package / "platform/integrations/cache.py").is_file()
+    assert "cache_setup.CacheMiddleware" in (package / "bootstrap/installed.py").read_text()
+    assert "settings.setup_web" in (package / "bootstrap/api.py").read_text()
+    assert (package / "platform/cache/providers.py").is_file()
 
 
 @pytest.mark.parametrize("order", [("redis", "cache"), ("cache", "redis")])
@@ -178,7 +185,7 @@ def test_shared_cache_requires_an_explicit_redis_integration(
     for group in order:
         result = runner.invoke(main, ["add", group, "--path", str(project)])
         assert result.exit_code == 0, result.output
-    assert (project / "src/orders_demo/platform/integrations/cache_redis.py").is_file()
+    assert (project / "src/orders_demo/platform/cache/redis.py").is_file()
     config = project / "config.yml"
     config.write_text("redis: {max_connections: 2}\ncache: {backend: layered}\n")
     assert runner.invoke(main, ["doctor", "--path", str(project)]).exit_code == 0
@@ -219,7 +226,9 @@ def test_add_rolls_back_after_a_late_write_failure(
     assert snapshot() == before
 
 
-@pytest.mark.parametrize("file", ["platform/config.py", "platform/web.py", "cli/scope.py"])
+@pytest.mark.parametrize(
+    "file", ["bootstrap/config.py", "bootstrap/api.py", "bootstrap/cli/scope.py"]
+)
 def test_missing_cache_hooks_are_reported_before_writes(project: Path, file: str) -> None:
     source = project / "src/orders_demo"
     path = source / file
@@ -230,15 +239,15 @@ def test_missing_cache_hooks_are_reported_before_writes(project: Path, file: str
     assert result.exit_code == 1
     assert file in result.output
     assert manifest.read_bytes() == before
-    assert not (source / "platform/integrations/cache.py").exists()
+    assert not (source / "platform/cache/providers.py").exists()
 
 
 def test_doctor_detects_and_add_restores_missing_shared_adapter(project: Path) -> None:
     runner = CliRunner()
     for group in ("cache", "redis"):
         assert runner.invoke(main, ["add", group, "--path", str(project)]).exit_code == 0
-    integrations = project / "src/orders_demo/platform/integrations"
-    shared = integrations / "cache_redis.py"
+    integrations = project / "src/orders_demo/platform"
+    shared = integrations / "cache/redis.py"
     shared.unlink()
     (project / "config.yml").write_text("redis: {}\ncache: {backend: redis}\n")
     command = ["doctor", "--path", str(project)]
