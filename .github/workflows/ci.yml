@@ -144,9 +144,12 @@ jobs:
           papilio add integration db aiogram aiohttp grpc httpx taskiq faststream celery
           papilio add cache layered
           papilio add ratelimit redis
+          papilio add auth
+          papilio add outbox
           papilio doctor
           python -m pip install --group test .
           python -c 'from papilio_tools import numeric; assert numeric.sum(numeric.array([2, 4], dtype=numeric.i32)) == 6'
+          PAPILIO_DB__URL=postgresql+asyncpg://localhost/test python -c 'from addons_demo.bootstrap.relay import create_app; create_app()'
           python -m pytest tests/integration tests/unit
         env:
           PAPILIO_REDIS__URL: redis://127.0.0.1:${{ job.services.redis.ports['6379'] }}/0
