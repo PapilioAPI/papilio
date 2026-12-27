@@ -1,0 +1,24 @@
+import typer
+from pydantic import BaseModel
+
+
+def register(cli: typer.Typer, settings: BaseModel) -> None:
+    group = typer.Typer()
+    cli.add_typer(group, name="config")
+
+    @group.command()
+    def validate() -> None:
+        """Check the selected YAML and environment overrides."""
+        typer.echo("Configuration valid")
+
+    @group.command()
+    def show(section: str | None = typer.Argument(None)) -> None:
+        """Show configured fields without exposing credentials."""
+        fields = settings.model_dump(mode="json", exclude_none=True)
+        if section is None:
+            typer.echo("\n".join(fields))
+            return
+        if section not in fields:
+            raise typer.BadParameter(f"Unknown section: {section}")
+        values = fields[section]
+        typer.echo("\n".join(values) if isinstance(values, dict) else section)

@@ -2,22 +2,14 @@ from os import getenv
 from pathlib import Path
 from typing import Self
 
-from papilio_tools.settings import SettingsConfigDict
+from papilio_tools.settings import Settings, SettingsConfigDict
 from pydantic import BaseModel, Field, model_validator
 
-from ..platform.api.config import APIConfig
-from .settings import Integrations
-
-
-class DiscoveryConfig(BaseModel):
-    roots: tuple[str, ...] = ("$package.apps",)
-    api: str = "$api_section"
-    providers: str = "providers"
-    cli: str = "cli"
+$config_imports
 
 
 class RunConfig(BaseModel):
-    processes: tuple[str, ...] = Field(default=("web",), min_length=1)
+    processes: tuple[str, ...] = Field(default=("api",), min_length=1)
     procfile: Path | None = None
     host: str = "127.0.0.1"
     port: int = Field(default=8000, ge=1, le=65535)
@@ -31,7 +23,14 @@ class RunConfig(BaseModel):
         return self
 
 
-class Config(Integrations):
+class DiscoveryConfig(BaseModel):
+    roots: tuple[str, ...] = ("$package.apps",)
+    api: str = "$api_section"
+    providers: str = "providers"
+    cli: str = "cli"
+
+
+class Config(Settings):
     model_config = SettingsConfigDict(
         config_file=Path(getenv("PAPILIO_CONFIG", "config.yml")).expanduser(),
         env_prefix="PAPILIO_",
@@ -41,7 +40,7 @@ class Config(Integrations):
 
     name: str = "$project"
     discovery: DiscoveryConfig = Field(default_factory=DiscoveryConfig)
-    fastapi: APIConfig = Field(default_factory=APIConfig)
+$fields
     run: RunConfig = Field(default_factory=RunConfig)
 
 

@@ -14,5 +14,5 @@ def test_unset_run_values_use_defaults() -> None:
 
     assert config.host == "127.0.0.1"
     assert config.port == 9010
-    assert config.processes == ("web",)
+    assert config.processes == ("api",)
     assert RunConfig().port == 8000

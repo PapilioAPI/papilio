@@ -1,21 +1,25 @@
 from collections.abc import Sequence
 
-from dishka import Provider
+from dishka import AsyncContainer, Provider, make_async_container
 from papilio_tools.discovery import load_modules, objects
 from papilio_tools.settings.dishka import SettingsProvider
 
-from .config import Config
-from .integrations import integration_providers
+$provider_imports
+$section_import
 
 
 def providers(config: Config, modules: Sequence[str]) -> list[Provider]:
     settings = SettingsProvider(config)
     if type(config) is not Config:
         settings.alias(type(config), provides=Config)
-    bindings = [settings, *integration_providers(config, settings)]
+$bindings
     features = load_modules(*modules)
     declared = {
         id(provider): provider for module in features for provider in objects(module, Provider)
     }
     bindings.extend(declared.values())
     return bindings
+
+
+def create_container(config: Config, modules: Sequence[str], *extra: Provider) -> AsyncContainer:
+    return make_async_container(*providers(config, modules), *extra)

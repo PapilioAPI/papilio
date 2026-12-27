@@ -1,17 +1,27 @@
 from collections.abc import Sequence
+from pathlib import Path
 
-from papilio_tools.discovery import from_path, load_modules
+from papilio_tools.discovery import load_modules
 
 
 def feature_modules(roots: Sequence[str], *sections: str) -> dict[str, list[str]]:
-    """Find declaration modules under the selected feature packages."""
-    matches: dict[str, dict[str, None]] = {section: {} for section in sections}
-    for root in load_modules(*roots):
-        for name in from_path(root):
-            if name == root.__name__:
-                continue
-            parts = name.removeprefix(f"{root.__name__}.").split(".")
-            for section, names in matches.items():
-                if section in parts:
-                    names[name] = None
-    return {section: list(names) for section, names in matches.items()}
+    """Find modules by exact feature path without importing sibling packages."""
+    found: dict[str, list[str]] = {section: [] for section in sections}
+    seen: set[str] = set()
+    for package in load_modules(*roots):
+        for folder in package.__path__:
+            root = Path(folder)
+            for path in sorted(root.glob("**/*.py")):
+                parts = path.relative_to(root).with_suffix("").parts
+                if parts[-1] == "__init__":
+                    parts = parts[:-1]
+                if len(parts) <= $section_depth:
+                    continue
+                section = parts[$section_depth]
+                if section not in found or not all(part.isidentifier() for part in parts):
+                    continue
+                name = ".".join((package.__name__, *parts))
+                if name not in seen:
+                    found[section].append(name)
+                    seen.add(name)
+    return found

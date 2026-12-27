@@ -4,8 +4,8 @@ import pytest
 from typer.testing import CliRunner
 
 from papilio.cli import main
-from papilio.cli.layouts import Layout
-from papilio.cli.new import create_project
+from papilio.project._create import create_project
+from papilio.project._layout import Layout
 
 
 @pytest.mark.parametrize("layout", list(Layout))

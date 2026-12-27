@@ -4,19 +4,54 @@ Use Python 3.13 or 3.14. Run these commands from the project root.
 
 ```bash
 python -m pip install -e .
-$project run web
+$project run api
 ```
 
 In another terminal, check the running application.
 
 ```bash
-curl -sS http://127.0.0.1:8000/openapi.json
+curl -sS http://127.0.0.1:8000$openapi
 ```
 
 With no arguments, `$project` runs the processes listed under `run.processes`.
 Add named commands in `src/$package/cli/Procfile` or set `run.procfile` to
 use another file. Select processes with `$project run NAME ...`.
-For a one-off port, use `$project run web --port 8081`.
+For a one-off port, use `$project run api --port 8081`.
+
+## How the project starts
+
+Solid arrows point from a module to what it imports. The dotted arrow marks
+startup discovery. Only the entry points assemble the application. The
+Procfile names the factories to launch in separate processes.
+
+```mermaid
+flowchart TD
+    entry["app.py"] --> boot["bootstrap/cli.py"]
+    boot --> run["cli/run.py · Procfile"]
+    boot --> discover["bootstrap/discovery.py"]
+    factories["bootstrap/api.py · stream.py · tasks.py"] --> discover
+    factories --> config["bootstrap/config.py"]
+    boot --> config
+    config --> settings["platform/*/config.py"]
+    factories --> di["bootstrap/container.py"]
+    boot --> di
+    di --> discover
+    di --> providers["platform/*/providers.py"]
+    discover -.-> apps["apps"]
+    providers --> settings
+    apps --> libs["Papilio packages"]
+    providers --> libs
+```
+
+`bootstrap/config.py` combines the selected settings. `discovery.py` finds modules and `container.py` collects providers. Each factory owns the lifetime of its container. A provider in
+an app binds its implementation to the interface the caller requests.
+For example, the access app can supply the verifier used by a storage
+controller without the platform importing either app.
+
+Register an app's own settings in its `providers.py` with `SettingsProvider`.
+Adding a controller or service requires no edits to bootstrap or platform.
+HTTP limits live in `platform/api/ratelimit.py`. With Outbox enabled,
+`create_app` and `create_relay` in `bootstrap/stream.py` start separate processes.
 
 ## Add an app
 
@@ -43,14 +78,14 @@ papilio add aiogram --dry-run
 
 Reinstall with `python -m pip install -e .` and run `papilio doctor`.
 Customize providers under `src/$package/platform/`. The CLI
-maintains `bootstrap/settings.py` and `bootstrap/integrations.py` and preserves existing configuration sections.
+updates settings and provider bindings in `bootstrap/config.py` and `bootstrap/container.py` and preserves existing configuration sections.
 When adding Redis to an existing memory cache or limit, update its backend too.
 
-Only web starts by default. After adding aiogram, inject `BotFactory`
-from `$package.platform.aiogram.providers` for caller-owned bots.
+Only the API starts by default. After adding aiogram, inject `BotFactory`
+from `$package.platform.bot.providers` for caller-owned bots.
 Use `async with bots.create(token, platform="bale") as bot` with a
 `SecretStr` from your credential service. Select `telegram` for Telegram.
-For one bot, set `PAPILIO_AIOGRAM__TOKEN` in the process environment and
+For one bot, set `PAPILIO_BOT__TOKEN` in the process environment and
 use `$project run bot` for polling. For verified webhooks, build the
 dispatcher once and call `await dispatcher.feed_raw_update(bot, body)`.
 Handle returned API methods. Keep credentials out of configuration files.
@@ -71,8 +106,14 @@ and opens a separate request scope for each task.
 The generated `config.yml` is local. For a fresh clone, copy
 `config.example.yml` to `config.yml`. Set `PAPILIO_CONFIG` to choose another
 file. Environment variables override the file, for example
-`PAPILIO_RUN__PORT=9000`. Use the separate `fastapi` section for API options.
+`PAPILIO_RUN__PORT=9000`. Use the separate `api` section for API options.
 
 Run tests with `python -m pip install --group test -e .` and `python -m pytest`.
 Use `tests/unit` for service logic and settings validation, `tests/integration`
 for API, CLI and provider wiring, and `tests/runtime` for running processes.
+
+## Docker
+
+Build with `docker build -t $project .`. Mount the deployment configuration at
+`/app/config.yml` at runtime. The image starts the API on port 8000 by default.
+Other processes use the same image with their own command, such as `run worker`.

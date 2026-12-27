@@ -1,16 +1,15 @@
 from collections.abc import AsyncGenerator, Sequence
 from contextlib import asynccontextmanager
 
-from dishka import Provider, make_async_container
+from dishka import Provider
 from fastapi import APIRouter
 from papilio_api.fastapi import Controller, FastAPI, error_handlers
 from papilio_api.fastapi.dependencies.dishka import DishkaRoute, setup_dishka
 from papilio_tools.discovery import classes, load_modules, objects
 
-from .config import Config, load_config
+$web_imports
+from .container import create_container
 from .discovery import feature_modules
-from .integrations import auth_store, setup_web
-from .providers import providers
 
 
 def create_app(
@@ -23,18 +22,16 @@ def create_app(
     settings = load_config() if config is None else config
     discovery = settings.discovery
     modules = feature_modules(discovery.roots, discovery.api, discovery.providers)
-    bindings = providers(settings, modules[discovery.providers])
-    container = make_async_container(*bindings, *extra_providers)
+    container = create_container(settings, modules[discovery.providers], *extra_providers)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
         async with container:
             yield
 
-    options = settings.fastapi
+    options = settings.api
     app = FastAPI(
-        auth_store=auth_store,
-        title=options.title or settings.name,
+$title
         description=options.description,
         version=options.version,
         docs_url=options.docs_url,
@@ -52,5 +49,4 @@ def create_app(
     for router in routers.values():
         app.include_router(router)
     setup_dishka(container, app)
-    setup_web(settings, app, container)
-    return app
+$web

@@ -3,12 +3,12 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
+from papilio.apps._create import plan_app
+from papilio.apps._files import write_new_files
 from papilio.cli import main
-from papilio.cli.apps import plan_app
-from papilio.cli.features import write_new_files
-from papilio.cli.layouts import Layout
-from papilio.cli.new import create_project
 from papilio.cli.quality import check_paths
+from papilio.project._create import create_project
+from papilio.project._layout import Layout
 
 
 @pytest.mark.parametrize(

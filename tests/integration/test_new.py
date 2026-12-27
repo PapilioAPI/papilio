@@ -23,6 +23,8 @@ def test_new_writes_the_modular_project(tmp_path: Path) -> None:
     assert created.exit_code == 0, created.output
     assert (target / "config.yml").read_bytes() == (target / "config.example.yml").read_bytes()
     assert (target / ".gitignore").is_file()
+    assert (target / ".dockerignore").is_file()
+    assert 'ENTRYPOINT ["orders-api"]' in (target / "Dockerfile").read_text()
     assert "orders_api.apps" in (target / "config.yml").read_text()
     project = loads((target / "pyproject.toml").read_text())
     assert project["project"]["scripts"] == {"orders-api": "orders_api.app:main"}

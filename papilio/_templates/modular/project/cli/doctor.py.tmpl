@@ -1,0 +1,30 @@
+import asyncio
+from collections.abc import Awaitable, Callable
+
+import typer
+from dishka import AsyncContainer
+
+type Check = Callable[[AsyncContainer], Awaitable[bool]]
+
+
+async def check(container: AsyncContainer, probe: Check) -> None:
+    async with container, container() as scope:
+        if not await probe(scope):
+            typer.echo("Service check failed", err=True)
+            raise typer.Exit(1)
+
+
+def register(
+    cli: typer.Typer, build: Callable[[], AsyncContainer], checks: dict[str, Check]
+) -> None:
+    @cli.command()
+    def doctor(target: str | None = typer.Argument(None)) -> None:
+        """Check dependency wiring or probe a configured service."""
+        if target is None:
+            build()
+            typer.echo("Dependency graph valid")
+            return
+        if target not in checks:
+            raise typer.BadParameter(f"Unknown check: {target}")
+        asyncio.run(check(build(), checks[target]))
+        typer.echo(f"{target} ready")

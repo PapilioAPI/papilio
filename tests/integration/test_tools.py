@@ -9,8 +9,8 @@ from rich.text import Text
 from typer.testing import CliRunner
 
 from papilio.cli import main
-from papilio.cli.new import create_project
 from papilio.cli.tools import DevelopmentTool
+from papilio.project._create import create_project
 
 
 def test_tool_installation_rejects_agent_flags(tmp_path: Path) -> None:

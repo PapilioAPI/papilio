@@ -6,12 +6,12 @@ discovery:
   providers: providers
   cli: cli
 
-fastapi:
+api:
   title: $project
   version: 0.1.0
 
 run:
-  processes: [web]
+  processes: [api]
   procfile: null
   host: 127.0.0.1
   port: 8000

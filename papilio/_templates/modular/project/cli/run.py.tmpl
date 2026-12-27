@@ -2,21 +2,52 @@ from collections.abc import Sequence
 from os import defpath, environ, execve, isatty, pathsep
 from pathlib import Path
 from sys import executable
+from typing import Annotated, Protocol
 
 import typer
 from papilio_cli import Terminal, show_banner
 
-from ..bootstrap.config import Config
+
+class RunOptions(Protocol):
+    processes: tuple[str, ...]
+    procfile: Path | None
+    host: str
+    port: int
+    reload: bool
+    workers: int
+
+
+def register(cli: typer.Typer, name: str, options: RunOptions) -> None:
+    @cli.callback()
+    def default(ctx: typer.Context) -> None:
+        """Run the application and its feature commands."""
+        if ctx.invoked_subcommand is None:
+            run_processes(name, options)
+
+    @cli.command()
+    def run(
+        reload: Annotated[bool | None, typer.Option("--reload/--no-reload")] = None,
+        processes: Annotated[
+            list[str] | None, typer.Argument(help="Process names from the Procfile.")
+        ] = None,
+        host: Annotated[str | None, typer.Option(help="Override the web host.")] = None,
+        port: Annotated[
+            int | None, typer.Option(min=1, max=65535, help="Override the web port.")
+        ] = None,
+    ) -> None:
+        """Run selected processes, or the configured defaults."""
+        run_processes(name, options, processes, host=host, port=port, reload=reload)
 
 
 def run_processes(
-    config: Config,
+    name: str,
+    options: RunOptions,
     processes: Sequence[str] | None = None,
     *,
+    reload: bool | None = None,
     host: str | None = None,
     port: int | None = None,
 ) -> None:
-    options = config.run
     selected = options.processes if processes is None else processes
     procfile = options.procfile or Path(__file__).with_name("Procfile")
     terminal = Terminal()
@@ -31,7 +62,10 @@ def run_processes(
     env["UVICORN_HOST"] = options.host if host is None else host
     env["UVICORN_PORT"] = str(options.port if port is None else port)
     env["UVICORN_WORKERS"] = str(options.workers)
-    if options.reload:
+    reload_enabled = options.reload if reload is None else reload
+    if reload_enabled:
+        if options.workers != 1:
+            raise typer.BadParameter("Reload mode requires exactly one worker.")
         env["UVICORN_RELOAD"] = "true"
     else:
         env.pop("UVICORN_RELOAD", None)
@@ -43,13 +77,13 @@ def run_processes(
     names = ", ".join(selected)
     if terminal.err.is_terminal:
         show_banner(
-            config.name,
+            name,
             subtitle="Starting the application",
             details={"Processes": names},
             console=terminal.err,
         )
     else:
-        terminal.message(f"Starting {config.name} ({names})")
+        terminal.message(f"Starting {name} ({names})")
     try:
         execve(executable, [*args, *selected], env)
     except OSError as exc:

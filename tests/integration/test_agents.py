@@ -5,7 +5,7 @@ import pytest
 from typer.testing import CliRunner
 
 from papilio.cli import main
-from papilio.cli.layouts import Layout
+from papilio.project._layout import Layout
 
 ENTRIES = {
     "codex": "AGENTS.md",

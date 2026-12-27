@@ -16,9 +16,34 @@ def test_cli_exposes_process_runner() -> None:
 
 def test_missing_procfile_is_reported_on_stderr(tmp_path: Path) -> None:
     config = Config(run=RunConfig(procfile=tmp_path / "missing"))
-    result = CliRunner().invoke(create_cli(config), ["run", "web"])
+    result = CliRunner().invoke(create_cli(config), ["run", "api"])
 
     assert result.exit_code == 1
     assert "ERROR" in result.stderr
     assert "Procfile not found" in result.stderr
     assert not result.stdout
+
+
+def test_config_does_not_print_environment_secrets(monkeypatch) -> None:
+    monkeypatch.setenv("PAPILIO_API__DESCRIPTION", "private-value")
+    result = CliRunner().invoke(create_cli(), ["config", "show", "api"])
+    assert result.exit_code == 0, result.output
+    assert "description" in result.output
+    assert "private-value" not in result.output
+
+
+def test_discovery_ignores_nested_sections(tmp_path: Path, monkeypatch) -> None:
+    from $package.bootstrap.discovery import feature_modules
+
+    apps = tmp_path / "example_apps"
+    root = apps / "orders" if "$layout" == "modular" else apps
+    nested = root / "domain" / "api"
+    nested.mkdir(parents=True)
+    (apps / "__init__.py").touch()
+    (nested / "__init__.py").write_text("raise RuntimeError('wrong import')")
+    (root / "api").mkdir()
+    (root / "api" / "orders.py").touch()
+    monkeypatch.syspath_prepend(str(tmp_path))
+    modules = feature_modules(["example_apps"], "api")
+    assert len(modules["api"]) == 1
+    assert modules["api"][0].endswith(".api.orders")

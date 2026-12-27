@@ -2,8 +2,8 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 from papilio_api.fastapi import Router
 
-from $package.bootstrap.config import APIConfig, Config, DiscoveryConfig
 from $package.bootstrap.api import create_app
+from $package.bootstrap.config import APIConfig, Config, DiscoveryConfig
 
 
 @pytest.mark.anyio
@@ -33,7 +33,7 @@ async def test_web_accepts_explicit_routers_and_configurable_discovery() -> None
 
     settings = Config(
         name="CLI name",
-        fastapi=APIConfig(title="API name", docs_url=None),
+        api=APIConfig(title="API name", docs_url=None),
         discovery=DiscoveryConfig(roots=()),
     )
     app = create_app(settings, extra_routers=(router,))

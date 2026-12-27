@@ -1,0 +1,24 @@
+# $project architecture
+
+```mermaid
+flowchart TD
+    app["app.py"] --> cli["bootstrap/cli.py"]
+    cli --> commands["cli/"]
+    cli --> discovery["bootstrap/discovery.py"]
+    runtime["Process factories"] --> discovery
+    runtime --> container["bootstrap/container.py"]
+    container --> providers["platform/*/providers.py"]
+    container --> config["bootstrap/config.py"]
+    config --> options["platform/*/config.py"]
+    discovery -.-> bindings["App providers"]
+    bindings --> services["Services"]
+    bindings --> adapters["Backend adapters"]
+    services --> contracts["Contracts"]
+    contracts --> domain["Domain"]
+    adapters --> domain
+```
+
+The $layout layout uses $api. Each process owns its Dishka container.
+Keep business behavior in apps. A platform integration owns settings and clients.
+Expose cross-app interfaces in contracts. Use native adapters directly where
+they fit. Add backend-specific packages only when the feature needs them.

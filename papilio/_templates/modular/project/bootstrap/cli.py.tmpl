@@ -1,16 +1,35 @@
 from collections import defaultdict
-from collections.abc import Callable, Mapping
+from collections.abc import AsyncGenerator, Callable, Mapping
+$nullcontext
 from functools import partial
-from typing import Annotated
 
 import typer
+from dishka import AsyncContainer
 from papilio_cli.commands import Commands
 from papilio_tools.discovery import load_modules, objects
 
-from ..cli.run import run_processes
+$cache_import
 from .config import Config, load_config
+from .container import create_container
 from .discovery import feature_modules
-from .scope import command_scope
+
+
+def command_context(config: Config, container: AsyncContainer) -> AbstractAsyncContextManager[None]:
+$command
+
+
+@asynccontextmanager
+async def command_scope(config: Config | None = None) -> AsyncGenerator[AsyncContainer]:
+    settings = load_config() if config is None else config
+    discovery = settings.discovery
+    modules = feature_modules(discovery.roots, discovery.providers)
+    container = create_container(settings, modules[discovery.providers])
+    async with (
+        container,
+        command_context(settings, container),
+        container() as scope,
+    ):
+        yield scope
 
 
 def create_cli(
@@ -26,31 +45,28 @@ def create_cli(
         pretty_exceptions_show_locals=False,
     )
 
-    @cli.callback()
-    def default(ctx: typer.Context) -> None:
-        """Run the application and its feature commands."""
-        ctx.obj = settings
-        if ctx.invoked_subcommand is None:
-            run_processes(settings)
-
-    @cli.command()
-    def run(
-        processes: Annotated[
-            list[str] | None, typer.Argument(help="Process names from the Procfile.")
-        ] = None,
-        host: Annotated[str | None, typer.Option(help="Override the web host.")] = None,
-        port: Annotated[
-            int | None, typer.Option(min=1, max=65535, help="Override the web port.")
-        ] = None,
-    ) -> None:
-        """Run selected processes, or the configured defaults."""
-        run_processes(settings, processes, host=host, port=port)
-
+    run.register(cli, settings.name, settings.run)
+    config_commands.register(cli, settings)
     discovery = settings.discovery
-    sections = feature_modules(discovery.roots, discovery.cli)
+
+    sections = {
+        "apps": discovery.providers,
+        "providers": discovery.providers,
+        "routes": discovery.api,
+        "commands": discovery.cli,
+        "streams": "stream",
+        "tasks": "tasks",
+        "bots": "bot",
+    }
+    modules = feature_modules(discovery.roots, *sections.values())
+    inspect.register(cli, {name: modules[key] for name, key in sections.items()})
+    build = partial(create_container, settings, modules[discovery.providers])
+$checks
+    doctor.register(cli, build, checks)
+
     scope = partial(command_scope, settings)
     groups: defaultdict[str, typer.Typer] = defaultdict(typer.Typer)
-    for module in load_modules(*sections[discovery.cli]):
+    for module in load_modules(*modules[discovery.cli]):
         for commands in objects(module, Commands):
             owner = $cli_owner
             group = groups[owner]

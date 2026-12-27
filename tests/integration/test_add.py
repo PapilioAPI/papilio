@@ -6,7 +6,7 @@ from packaging.requirements import Requirement
 from typer.testing import CliRunner
 
 from papilio.cli import main
-from papilio.cli.new import create_project
+from papilio.project._create import create_project
 
 
 @pytest.fixture
@@ -131,12 +131,12 @@ def test_add_cache_wires_config_providers_and_execution_once(project: Path) -> N
     assert "0.1.1" in cache.specifier
     config = source / "bootstrap" / "config.py"
     web = source / "bootstrap" / "api.py"
-    cli = source / "bootstrap/scope.py"
-    registry = source / "bootstrap/integrations.py"
+    cli = source / "bootstrap/cli.py"
+    registry = source / "bootstrap/container.py"
     assert "cache_setup.provider" in registry.read_text()
-    assert "cache_setup.CacheMiddleware" in registry.read_text()
-    assert "cache_setup.bind" in registry.read_text()
-    assert all("cache" not in path.read_text() for path in (config, web, cli))
+    assert "cache_setup.CacheMiddleware" in web.read_text()
+    assert "cache_setup.bind" in cli.read_text()
+    assert "cache: CacheConfig" in config.read_text()
     files = (registry, adapter, manifest, config, web, cli, project / "config.yml")
     before = [path.read_bytes() for path in files]
     rerun = runner.invoke(main, command)
@@ -169,11 +169,11 @@ def test_cache_preserves_custom_python_and_survives_reset(project: Path) -> None
     for args in (["add", "cache"], ["doctor"]):
         result = runner.invoke(main, [*args, "--path", str(project)])
         assert result.exit_code == 0, result.output
-    assert config.read_text() == custom
+    assert "import BaseModel, PositiveInt," in config.read_text()
     result = runner.invoke(main, ["reset", "platform", "--apply", "--path", str(project)])
     assert result.exit_code == 0, result.output
-    assert "cache_setup.CacheMiddleware" in (package / "bootstrap/integrations.py").read_text()
-    assert "setup_web(settings, app, container)" in (package / "bootstrap/api.py").read_text()
+    assert "cache_setup.provider" in (package / "bootstrap/container.py").read_text()
+    assert "cache_setup.CacheMiddleware" in (package / "bootstrap/api.py").read_text()
     assert (package / "platform/cache/providers.py").is_file()
 
 
@@ -226,7 +226,7 @@ def test_add_rolls_back_after_a_late_write_failure(
     assert snapshot() == before
 
 
-@pytest.mark.parametrize("file", ["bootstrap/config.py", "bootstrap/api.py", "bootstrap/scope.py"])
+@pytest.mark.parametrize("file", ["bootstrap/config.py", "bootstrap/api.py", "bootstrap/cli.py"])
 def test_missing_cache_hooks_are_reported_before_writes(project: Path, file: str) -> None:
     source = project / "src/orders_demo"
     path = source / file
@@ -270,3 +270,14 @@ def test_add_rejects_linked_config_and_preserves_file_modes(project: Path) -> No
     active.chmod(0o600)
     assert CliRunner().invoke(main, command).exit_code == 0
     assert active.stat().st_mode & 0o777 == 0o600
+
+
+def test_app_and_integrations_preserve_custom_discovery(project: Path) -> None:
+    runner = CliRunner()
+    discovery = project / "src/orders_demo/bootstrap/discovery.py"
+    source = discovery.read_text() + "\n# Custom discovery for reports\n"
+    discovery.write_text(source)
+    for args in (["add", "app", "shop"], ["add", "integration", "httpx", "redis"], ["doctor"]):
+        result = runner.invoke(main, [*args, "--path", str(project)])
+        assert result.exit_code == 0, result.output
+        assert discovery.read_text() == source
