@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.0
+
+- Keep process factories, one final config and discovery in bootstrap.
+- Collect feature providers and bind opt-in authentication through Dishka keys.
+- Keep process arguments in the CLI runner and FastStream outbox definitions in platform.
+- Keep discovery independent of integrations. Assemble providers in bootstrap.container.
+- Place rate limiting under platform.api and both worker and relay factories in bootstrap.stream.
+  Existing projects should compare their startup files with a fresh project before upgrading.
+
+- Add a Litestar starter, named storage and bots, custom platform recipes and CLI diagnostics.
+- Use api, stream, worker, scheduler and relay as the main Procfile names.
+
 ## 0.10.0
 
 - Move startup discovery and process factories into bootstrap. Keep the runner

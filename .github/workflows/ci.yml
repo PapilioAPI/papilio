@@ -141,7 +141,11 @@ jobs:
           papilio new addons-demo
           cd addons-demo
           papilio add tools numeric
-          papilio add integration db aiogram aiohttp grpc httpx taskiq faststream celery
+          papilio add db postgres
+          papilio add integration aiogram aiohttp grpc httpx taskiq faststream celery
+          papilio add platform sms
+          papilio add storage local s3
+          papilio add security passwords
           papilio add cache layered
           papilio add ratelimit redis
           papilio add auth
@@ -149,7 +153,15 @@ jobs:
           papilio doctor
           python -m pip install --group test .
           python -c 'from papilio_tools import numeric; assert numeric.sum(numeric.array([2, 4], dtype=numeric.i32)) == 6'
-          PAPILIO_DB__URL=postgresql+asyncpg://localhost/test python -c 'from addons_demo.bootstrap.relay import create_app; create_app()'
+          PAPILIO_DB__URL=postgresql+asyncpg://localhost/test python -c 'from addons_demo.bootstrap.stream import create_relay; create_relay()'
+          python -m pytest tests/integration tests/unit
+          cd "$RUNNER_TEMP"
+          papilio new lit-demo --api litestar
+          cd lit-demo
+          papilio add api auth
+          papilio add cache redis
+          papilio add api ratelimit redis
+          python -m pip install --group test .
           python -m pytest tests/integration tests/unit
         env:
           PAPILIO_REDIS__URL: redis://127.0.0.1:${{ job.services.redis.ports['6379'] }}/0
