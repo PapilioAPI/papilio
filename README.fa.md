@@ -42,8 +42,8 @@ $ curl -sS http://127.0.0.1:8000/health
 | `layered` | قابلیت‌ها در لایه‌های مشترک مثل `apps/api/` و `apps/services/` قرار می‌گیرند. |
 | `mvc` | controller، model و view مسیرهای جداگانه‌ای زیر `apps/` دارند. |
 
-در هر معماری، تنظیمات، providerهای مشترک و راه‌اندازی در `platform/`
-هستند و فرایندها در `bootstrap/cli/Procfile` تعریف می‌شوند. تست‌های unit، integration
+در هر معماری، تنظیمات و Providerهای هر ابزار در `platform/` قرار می‌گیرند.
+راه‌اندازی در `bootstrap/` و فرایندها در `cli/Procfile` تعریف می‌شوند. تست‌های unit، integration
 و runtime هم مسیر جدا دارند. [جزئیات معماری‌ها](docs/README.md#select-a-layout-and-add-capabilities)
 
 ```bash

@@ -12,7 +12,7 @@
 
 The starter uses Python 3.13 or 3.14, FastAPI and Dishka.
 Add SQLAlchemy with SQLite using `papilio add db`. Use
-`papilio-framework>=0.4.0` for the integration commands below.
+`papilio-framework>=0.10.0` for the integration commands below.
 
 ```bash
 python -m pip install papilio-framework
@@ -35,8 +35,7 @@ server in `config.yml`. [Configure and run a generated app](docs/README.md#confi
 | `layered` | Features live in shared layers such as `apps/api/` and `apps/services/`. |
 | `mvc` | Controllers, models and views have separate homes under `apps/`. |
 
-Each layout has a `platform/` package for configuration, providers and
-startup. Its `bootstrap/cli/Procfile` declares processes. Unit, integration and runtime
+Each layout keeps adapters in `platform/` and process startup in `bootstrap/`. Its `cli/Procfile` declares processes. Unit, integration and runtime
 tests have their own directories. [Project layouts](docs/README.md#select-a-layout-and-add-capabilities)
 
 ```bash

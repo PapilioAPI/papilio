@@ -10,19 +10,21 @@ orders/
 ├── pyproject.toml
 ├── src/orders/
 │   ├── app.py
+│   ├── cli/
+│   │   ├── Procfile
+│   │   └── run.py
 │   ├── bootstrap/
-│   │   ├── cli/
-│   │   │   ├── Procfile
-│   │   │   ├── main.py
-│   │   │   ├── run.py
-│   │   │   └── scope.py
+│   │   ├── api.py
+│   │   ├── cli.py
 │   │   ├── config.py
-│   │   ├── installed.py
+│   │   ├── discovery.py
+│   │   ├── integrations.py
 │   │   ├── providers.py
-│   │   └── api.py
-│   ├── platform/
-│   │   ├── api/config.py
-│   │   └── discovery.py
+│   │   ├── scope.py
+│   │   └── settings.py
+│   ├── platform/api/
+│   │   ├── config.py
+│   │   └── providers.py
 │   └── apps/
 │       └── __init__.py
 └── tests/
@@ -31,7 +33,7 @@ orders/
     └── runtime/
 ```
 
-`app.py` opens the project CLI. `bootstrap/cli/run.py` launches the selected Procfile
+`app.py` opens the project CLI. `cli/run.py` launches the selected Procfile
 processes through Honcho. Each native process has its own startup and
 shutdown. `bootstrap/api.py` composes FastAPI, discovers feature routers, and
 owns its Dishka container. `bootstrap/providers.py` selects infrastructure
@@ -310,9 +312,10 @@ recipes. Backend alternatives and package-only extras remain separate choices.
 | `papilio add tasks all` | Taskiq and Celery in memory, plus FastStream with RabbitMQ. |
 
 `pyproject.toml` records the selection under `tool.papilio.integrations`.
-The CLI maintains `bootstrap/installed.py`. Customize the individual adapters
+The CLI maintains typed fields in `bootstrap/settings.py` and binds providers in
+`bootstrap/integrations.py`. Customize the individual adapters
 in `platform/` and declare feature handlers under `apps/`. The
-Procfile in `bootstrap/cli/` launches the web and task targets in `bootstrap/`.
+Procfile in `cli/` launches the web and task targets in `bootstrap/`.
 Each integration keeps its settings in `platform/<name>/config.py` alongside
 `providers.py`. Use `papilio add tools files` for MIME detection or
 `papilio add api files` for upload validation. Install libmagic on the host.
@@ -377,7 +380,7 @@ your app's providers.
 ## Write a feature command
 
 Create `apps/shop/cli/products.py` with `cli = Commands()` and import your reader.
-Add the command below and run `orders shop products details`.
+Add the command below and run `orders shop details`.
 
 ```python
 @cli.command()
@@ -399,9 +402,45 @@ to stderr after cleanup and exits with code 1. For project defaults pass
 Unhandled exceptions propagate. Typer reports usage errors with code 2.
 
 When upgrading, install `papilio-cli[dishka]>=0.2.0,<0.3` and update
-`bootstrap/cli/main.py` together with the feature commands. Discovery looks for
+`bootstrap/cli.py` together with the feature commands. Discovery looks for
 `Commands` instances. Keep synchronous process commands such as `run` on
 the root Typer app.
+
+## Optional authentication
+
+Run `papilio add auth` to create `platform/api/auth.py`. Register the verifier and
+authorization service exposed by your application there. For example, after
+importing your contracts and the optional CRUD flags from `papilio_api.perms`,
+
+```python
+auth_store.bearer(TokenVerifier)
+auth_store.permission(Perm, AuthorizationService)
+```
+
+Provide the concrete services through your app's Dishka providers. On a
+controller use `scope = "reports"` and declare `@get("", perms=Perm.read)`.
+Use `auth=True` for identity alone. Public routes need no declaration.
+Custom permissions use `@auth_store.authorize(MyPermission)` on an async
+function accepting request, user, scope and permission. A protected route
+without its matching check fails at startup.
+
+## PostgreSQL outbox
+
+```bash
+papilio add db
+papilio add tasks faststream --broker nats
+papilio add outbox
+```
+
+Set `db.url` to a PostgreSQL async URL and configure the default broker.
+Include the metadata from `platform/faststream/outbox.py` in your migration
+before starting `orders run outbox`. Adding the recipe creates no database
+tables and starts no processes. Inject `PostgresOutbox` and call
+`outbox.writer(session)` with the transaction that owns the write.
+The relay factory in `bootstrap/relay.py` publishes through the configured
+FastStream transport without loading application subscribers. Named workers
+do not replace the default broker. Auth and Outbox are explicit extensions
+and are skipped by `papilio add integration all`.
 
 ## Run background work
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.10.0
+
+- Move startup discovery and process factories into bootstrap. Keep the runner
+  and Procfile in the root cli package and group commands by app.
+- Generate typed integration settings and provide individual configs through Dishka.
+- Add opt-in Papilio API 0.5 authentication and FastStream PostgreSQL outbox recipes.
+- Existing projects should compare against a fresh starter before adding recipes.
+  Update process targets and remove filename groups from modular CLI invocations.
+
 ## 0.9.1
 
 - Compose Celery from bootstrap and expose async_task from platform.celery.runtime.
