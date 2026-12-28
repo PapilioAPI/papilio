@@ -1,0 +1,57 @@
+{% set cls = options.type %}
+{% set broker = 'Redis' if options.module.startswith('redis_') else cls %}
+{% if choice.results %}
+from datetime import timedelta
+from typing import Annotated
+
+from dishka import FromComponent, Scope
+from papilio_faststream.results import ResultReader
+from papilio_faststream.results.redis import RedisResultBackend
+from papilio_redis import Client
+{% endif %}
+from dishka import Provider
+from papilio_faststream.brokers.{{ options.module }} import {{ cls }}App, {{ broker }}Broker
+from papilio_faststream.brokers.{{ options.module }}.dishka import {{ cls }}ProducerProvider
+{% if 'outbox' in slots and slot == 'stream' %}
+from papilio_faststream.outbox.postgresql.dishka import OutboxWriterProvider
+from papilio_sqlalchemy import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession as NativeSession
+
+from .outbox import outbox
+{% endif %}
+
+from .config import Config
+
+
+def build(config: Config) -> {{ cls }}App:
+    if not config.options:
+        return {{ cls }}App(config.url)
+    return {{ cls }}App(config.url, broker_factory=lambda url: {{ broker }}Broker(url, **config.options))
+{% if choice.results %}
+
+
+def backend(config: Config, client: Client[bytes]) -> RedisResultBackend:
+    ttl = timedelta(seconds=config.result_ttl)
+    return RedisResultBackend(client, ttl=ttl, namespace="{{ package }}:{{ slot }}")
+{% endif %}
+
+
+def providers(config: Config) -> tuple[Provider, ...]:
+    app = build(config)
+    producer = {{ cls }}ProducerProvider(app)
+{% if choice.name %}
+    producer = producer.to_component("{{ choice.component }}")
+{% endif %}
+{% if choice.results %}
+    results = Provider(scope=Scope.APP, component="{{ choice.component }}")
+
+    @results.provide
+    def reader(client: Annotated[Client[bytes], FromComponent("")]) -> ResultReader:
+        store = backend(config, client)
+        return ResultReader(store)
+{% endif %}
+{% if 'outbox' in slots and slot == 'stream' %}
+    writer = OutboxWriterProvider(outbox)
+    writer.alias(AsyncSession, provides=NativeSession)
+{% endif %}
+    return (producer,{% if choice.results %} results,{% endif %}{% if 'outbox' in slots and slot == 'stream' %} writer,{% endif %})

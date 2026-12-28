@@ -1,0 +1,21 @@
+{% if options.broker != "memory" %}
+from papilio_helpers.discovery import objects
+from papilio_taskiq.schedulers import Scheduler, ScheduleRouter
+
+from {{ package }}.platform.{{ slot }}.provider import application
+
+from .config import Config
+from .discovery import sections
+
+
+def scheduler() -> Scheduler:
+    config = Config()
+    modules = sections("{{ discovery.get(slot, slot) }}")
+    app = application(config.{{ slot }}, modules)
+    scheduler = app.create_scheduler()
+    for group in modules.values():
+        for module in group:
+            for router in objects(module, ScheduleRouter):
+                scheduler.include_router(router)
+    return scheduler
+{% endif %}

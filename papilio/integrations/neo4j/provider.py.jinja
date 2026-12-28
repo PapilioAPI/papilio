@@ -1,0 +1,8 @@
+from dishka import Provider
+from papilio_neo4j.dishka import AsyncConnectionProvider
+
+from .config import Config
+
+
+def providers(config: Config) -> tuple[Provider, ...]:
+    return (AsyncConnectionProvider(config.url),)

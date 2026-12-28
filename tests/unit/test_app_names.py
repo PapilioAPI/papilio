@@ -1,6 +1,6 @@
 import pytest
 
-from papilio.apps._files import app_names
+from papilio.apps._app import app_names
 
 
 @pytest.mark.parametrize("name", ["billing-reports", "billing_reports"])

@@ -1,0 +1,5 @@
+group = "auth"
+requires = ["papilio-auth"]
+
+[variants."bearer"]
+owner = "api"

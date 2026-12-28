@@ -1,0 +1,8 @@
+from dishka import Provider
+from papilio_litestar.dependencies.dishka import LitestarProvider
+
+from .config import Config
+
+
+def providers(config: Config) -> tuple[Provider, ...]:
+    return (LitestarProvider(),)

@@ -1,0 +1,94 @@
+{% set kind = options.broker %}
+{% set cls = options.type %}
+from papilio_taskiq.brokers.{{ options.module }} import {{ cls }}App
+{% if kind.startswith("redis-") %}
+from papilio_taskiq.brokers.{{ options.module }} import {{ options.native }}
+{% elif kind in ["nats", "nats-jetstream"] %}
+from papilio_taskiq.brokers.nats import {{ "NatsBroker" if kind == "nats" else "PullBasedJetStreamBroker" }} as Broker
+{% elif kind == "kafka" %}
+from papilio_taskiq.brokers.kafka import AioKafkaBroker
+{% elif kind == "memory" %}
+from papilio_taskiq.brokers.memory import InMemoryBroker
+{% if choice.results %}
+from papilio_taskiq.results.redis import RedisAsyncResultBackend
+{% endif %}
+{% elif kind == "zmq" %}
+from papilio_taskiq.brokers.zmq import ZeroMQBroker
+{% elif kind == "postgresql" %}
+from papilio_taskiq.brokers.postgresql import PostgresqlBroker
+{% elif kind == "service-bus" %}
+from papilio_taskiq.brokers.service_bus import (
+    Destination, Queue, ServiceBusBroker, ServiceBusClient, Source,
+)
+{% elif kind == "ydb" %}
+from papilio_taskiq.brokers.ydb import DriverConfig, YdbBroker
+{% elif kind in ["sqs", "aio-sqs"] %}
+from papilio_taskiq.brokers.sqs.{{ 'aio' if kind == 'aio-sqs' else 'capo' }} import SQSBroker, SQSQueue
+{% endif %}
+
+from .config import Config
+
+
+def build(config: Config{% if kind == "memory" and choice.results %}, results: RedisAsyncResultBackend{% endif %}) -> {{ cls }}App:
+{% if kind in ["nats", "nats-jetstream"] %}
+    def broker(*, subject: str) -> Broker:
+        return Broker(config.url, subject=subject, **config.options)
+
+    return NatsApp(subject=config.queue, broker_factory=broker)
+{% elif kind == "rabbit" %}
+    return RabbitApp(config.url, queue=config.queue, **config.options)
+{% elif kind == "memory" %}
+    def broker() -> InMemoryBroker:
+        instance = InMemoryBroker(**config.options)
+{% if choice.results %}
+        instance.with_result_backend(results)
+{% endif %}
+        return instance
+
+    return InMemoryApp(broker_factory=broker)
+{% elif kind == "zmq" %}
+    def broker() -> ZeroMQBroker:
+        return ZeroMQBroker(zmq_pub_host=config.url, zmq_sub_host=config.url, **config.options)
+
+    return ZeroMQApp(broker_factory=broker)
+{% elif kind == "postgresql" %}
+    def broker(channel: str) -> PostgresqlBroker:
+        return PostgresqlBroker(config.url, channel_name=channel, **config.options)
+
+    return PostgreSQLApp(channel=config.queue, broker_factory=broker)
+{% elif kind == "kafka" %}
+    def broker(*, kafka_topic: str, kafka_topics: tuple[str, ...]) -> AioKafkaBroker:
+        return AioKafkaBroker(config.url, kafka_topic, kafka_topics, **config.options)
+
+    return KafkaApp(topic=config.queue, broker_factory=broker)
+{% elif kind == "service-bus" %}
+    def client() -> ServiceBusClient:
+        return ServiceBusClient.from_connection_string(config.url)
+
+    def broker(destinations: tuple[Destination, ...], source: Source | None) -> ServiceBusBroker:
+        return ServiceBusBroker(client, destinations=destinations, source=source, **config.options)
+
+    return ServiceBusApp(destination=Queue(config.queue), broker_factory=broker)
+{% elif kind == "ydb" %}
+    def broker(topics: tuple[str, ...]) -> YdbBroker:
+        driver = DriverConfig(config.url, config.database)
+        return YdbBroker(driver, topic_path=topics[0], topic_paths=topics[1:], **config.options)
+
+    return YdbApp(topic_path=config.queue, broker_factory=broker)
+{% elif kind in ["sqs", "aio-sqs"] %}
+    def broker(queues: tuple[str, ...]) -> SQSBroker:
+{% if kind == "sqs" %}
+        items = [SQSQueue(name=name) for name in queues]
+        return SQSBroker(items, endpoint_url=config.url or None, **config.options)
+{% else %}
+        client = SQSBroker(queues[0], endpoint_url=config.url or None, **config.options)
+        return client.with_queues(*(SQSQueue(name=name) for name in queues[1:]))
+{% endif %}
+
+    return SQSApp(queue=config.queue, broker_factory=broker)
+{% elif kind.startswith("redis-") %}
+    def broker(*, queue_name: str) -> {{ options.native }}:
+        return {{ options.native }}(config.url, queue_name=queue_name, **config.options)
+
+    return {{ cls }}App(queue=config.queue, broker_factory=broker)
+{% endif %}

@@ -1,0 +1,21 @@
+from os import getenv
+
+from papilio_helpers.settings import Settings, SettingsConfigDict
+{% if configs %}
+from pydantic import Field
+
+{% for key in configs %}
+from {{ package }}.platform.{{ key }}.config import Config as {{ key.title().replace('_', '') }}Config
+{% endfor %}
+{% endif %}
+
+
+class Config(Settings):
+    model_config = SettingsConfigDict(
+        config_file=getenv("PAPILIO_CONFIG", "config.yml"),
+        env_nested_delimiter="__",
+    )
+{% for key in configs %}
+{% set cls = key.title().replace('_', '') + 'Config' %}
+    {{ key }}: {{ cls }} = Field(default_factory={{ cls }})
+{% endfor %}

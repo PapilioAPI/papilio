@@ -1,0 +1,8 @@
+from dishka import Provider
+from dishka.integrations.fastapi import FastapiProvider
+
+from .config import Config
+
+
+def providers(config: Config) -> tuple[Provider, ...]:
+    return (FastapiProvider(),)

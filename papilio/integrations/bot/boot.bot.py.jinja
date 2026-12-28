@@ -1,0 +1,35 @@
+import asyncio
+import sys
+
+from aiogram import Bot, Dispatcher, Router
+from dishka.integrations.aiogram import setup_dishka
+from papilio_helpers.discovery import objects
+
+from .config import Config
+from .container import container
+from .discovery import sections
+
+
+async def run(name: str = "") -> None:
+    section = {
+{% for bot in entries %}
+        "{{ bot.component }}": "{{ discovery.get(bot.slot, bot.slot) }}",
+{% endfor %}
+    }[name]
+    dispatcher = Dispatcher()
+    for modules in sections(section).values():
+        for module in modules:
+            for router in objects(module, Router):
+                dispatcher.include_router(router)
+    config = Config()
+    resources = container(config)
+    try:
+        setup_dishka(resources, dispatcher, auto_inject=True)
+        client = await resources.get(Bot, component=name)
+        await dispatcher.start_polling(client, close_bot_session=False)
+    finally:
+        await resources.close()
+
+
+if __name__ == "__main__":
+    asyncio.run(run(*sys.argv[1:]))

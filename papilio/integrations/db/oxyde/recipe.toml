@@ -1,0 +1,14 @@
+group = "db"
+requires = ["papilio-oxyde[dishka]"]
+
+[variants."oxyde:postgres"]
+requires = []
+url = "postgres://localhost:5432/{{ package }}"
+
+[variants."oxyde:sqlite"]
+requires = []
+url = "sqlite://{{ package }}.db?mode=rwc"
+
+[variants."oxyde:mysql"]
+requires = []
+url = "mysql://localhost:3306/{{ package }}"

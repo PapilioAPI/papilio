@@ -1,0 +1,4 @@
+group = "grpc"
+requires = ["grpcio>=1.71,<2"]
+
+[variants."client"]

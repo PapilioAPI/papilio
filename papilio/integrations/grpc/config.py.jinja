@@ -1,0 +1,9 @@
+from typing import Any
+
+from pydantic import BaseModel, Field
+
+
+class Config(BaseModel):
+    url: str = "localhost:50051"
+    options: dict[str, Any] = Field(default_factory=dict)
+    secure: bool = True

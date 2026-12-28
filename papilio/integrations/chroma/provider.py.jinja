@@ -1,0 +1,15 @@
+from papilio_chroma import AsyncChroma
+from dishka import Provider, Scope
+
+from .config import Config
+
+
+def providers(config: Config) -> tuple[Provider, ...]:
+    provider = Provider(scope=Scope.APP)
+
+    @provider.provide
+    async def connect() -> AsyncChroma:
+        client = await AsyncChroma.from_url(config.url, **config.options)
+        return client
+
+    return (provider,)

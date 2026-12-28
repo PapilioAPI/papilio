@@ -1,6 +1,6 @@
 import pytest
 
-from papilio.project._create import project_names
+from papilio.project._new import project_names
 
 
 @pytest.mark.parametrize("name", ["orders-api", "orders_api"])

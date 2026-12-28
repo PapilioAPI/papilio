@@ -1,0 +1,23 @@
+{% if options.broker != "memory" %}
+url: "{{ options.url }}"
+queue: "{{ package }}_{{ slot }}"
+{% endif %}
+{% if options.broker == "rabbit" %}
+options:
+  exchange: "{{ package }}_{{ slot }}"
+{% elif options.broker == "nats-jetstream" %}
+options:
+  stream_name: "{{ package }}_{{ slot }}"
+  durable: "{{ package }}_{{ slot }}"
+{% elif options.broker == "nats" %}
+options:
+  queue: "{{ package }}_{{ slot }}"
+{% elif options.broker == "ydb" %}
+database: "/local"
+options: {}
+{% else %}
+options: {}
+{% endif %}
+{% if choice.results %}
+result_ttl: 3600
+{% endif %}

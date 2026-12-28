@@ -1,7 +1,0 @@
-from papilio_security.pwd.dishka import AsyncPasswordsProvider
-
-from .config import SecurityConfig
-
-
-def provider(options: SecurityConfig) -> AsyncPasswordsProvider:
-    return AsyncPasswordsProvider(workers=options.password_workers)

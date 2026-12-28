@@ -1,0 +1,26 @@
+# {{ distribution }}
+
+Use the Python version declared in `pyproject.toml`.
+From the project directory, run `papilio install --dry-run` to preview
+the commands and `papilio install` to install with `{{ manager }}`.
+{% if manager == "pip" %}
+The installer uses the project's `.venv`. You can also activate a virtual
+environment and run `python -m pip install -e .` directly.
+{% else %}
+Once the project has a lockfile, use `papilio install --locked` to require
+a matching lockfile.
+{% endif %}
+{% if not library %}
+
+Run `{{ distribution }} --help` to see the installed commands.
+Set `PAPILIO_CONFIG` to select a YAML file outside the working directory.
+{% endif %}
+
+With the Papilio generator installed, preview an app with
+`papilio add app billing --dry-run` from the project root.
+
+{% if not library %}
+Use `papilio list` for available integrations. Preview changes with
+`papilio add redis --dry-run`. Reinstall after adding dependencies.
+Use `{{ distribution }} run --help` when a selected integration provides a process.
+{% endif %}

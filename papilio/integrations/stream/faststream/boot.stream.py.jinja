@@ -1,0 +1,54 @@
+from papilio_faststream.brokers.{{ options.module }} import {{ options.type }}App, {{ options.type }}Router
+from papilio_faststream.dependencies.dishka import FastStreamProvider, setup_dishka
+from papilio_helpers.discovery import objects
+{% if choice.results %}
+from papilio_faststream.results import ResultMiddleware
+from papilio_redis import Client
+
+from {{ package }}.platform.{{ slot }}.provider import backend
+{% endif %}
+{% if 'outbox' in slots and slot == 'stream' %}
+from faststream import FastStream
+from papilio_sqlalchemy import create_async_engine
+
+from {{ package }}.platform.stream.outbox import outbox
+{% endif %}
+from {{ package }}.platform.{{ slot }}.provider import build
+
+from .config import Config
+from .container import container
+from .discovery import sections
+
+
+def worker() -> {{ options.type }}App:
+    config = Config()
+    app = build(config.{{ slot }})
+    for modules in sections("{{ discovery.get(slot, slot) }}").values():
+        for module in modules:
+            for router in objects(module, {{ options.type }}Router):
+                app.include_router(router)
+    if not any(broker.subscribers for broker in app.brokers):
+        raise ValueError("Register a {{ options.type }}Router with @router.subscriber in apps/<app>/{{ discovery.get(slot, slot) }}/.")
+    resources = container(config, FastStreamProvider())
+{% if choice.results %}
+    store = backend(config.{{ slot }}, config.redis.client)
+    app.add_middleware(ResultMiddleware(store))
+
+    @app.on_startup
+    async def open_results() -> None:
+        await resources.get(Client[bytes])
+
+{% endif %}
+    setup_dishka(resources, app, finalize_container=True)
+    return app
+{% if 'outbox' in slots and slot == 'stream' %}
+
+
+def relay() -> FastStream:
+    config = Config()
+    target = build(config.stream)
+    engine = create_async_engine(config.db.url, **config.db.options)
+    app = outbox.create_relay(engine, target=target)
+    app.after_shutdown(engine.dispose)
+    return app
+{% endif %}

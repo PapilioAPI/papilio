@@ -1,0 +1,17 @@
+from collections.abc import AsyncGenerator
+
+from dishka import Provider, Scope
+from papilio_oxyde.pool import AsyncDatabase, open_pool
+
+from .config import Config
+
+
+def providers(config: Config) -> tuple[Provider, ...]:
+    provider = Provider(scope=Scope.APP)
+
+    @provider.provide
+    async def pool() -> AsyncGenerator[AsyncDatabase, None]:
+        async with open_pool(config.url, **config.options) as db:
+            yield db
+
+    return (provider,)

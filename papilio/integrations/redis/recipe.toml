@@ -1,0 +1,4 @@
+group = "redis"
+requires = ["papilio-redis[dishka]"]
+
+[variants."client"]

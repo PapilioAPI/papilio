@@ -1,0 +1,26 @@
+{% if 'api' in slots %}
+from dishka import AsyncContainer
+from papilio_cache import CacheBackend, cache
+{% if slots.api.recipe.variant == 'fastapi' %}
+from starlette.middleware import Middleware
+from starlette.types import ASGIApp, Receive, Scope, Send
+{% else %}
+from litestar.middleware import DefineMiddleware as Middleware
+from litestar.types import ASGIApp, Receive, Scope, Send
+{% endif %}
+
+
+def bind_cache(resources: AsyncContainer) -> Middleware:
+    # ASGI lifespan and requests can run in separate context variables.
+    def middleware(app: ASGIApp) -> ASGIApp:
+        async def dispatch(scope: Scope, receive: Receive, send: Send) -> None:
+            if scope["type"] == "lifespan":
+                await app(scope, receive, send)
+                return
+            with cache.bind(await resources.get(CacheBackend)):
+                await app(scope, receive, send)
+
+        return dispatch
+
+    return Middleware(middleware)
+{% endif %}

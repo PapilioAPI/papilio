@@ -1,0 +1,11 @@
+from typing import Any
+
+from pydantic import BaseModel, Field
+
+
+class Config(BaseModel):
+    url: str = "{{ options.url }}"
+    options: dict[str, Any] = Field(default_factory=dict)
+{% if choice.results %}
+    result_ttl: int = 3600
+{% endif %}

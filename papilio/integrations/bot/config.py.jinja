@@ -1,0 +1,11 @@
+from pydantic import BaseModel, SecretStr
+
+
+class BotConfig(BaseModel):
+    token: SecretStr
+
+
+class Config(BaseModel):
+{% for item in entries %}
+    {{ item.name or 'default' }}: BotConfig
+{% endfor %}

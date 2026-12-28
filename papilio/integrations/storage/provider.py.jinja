@@ -1,0 +1,42 @@
+{% set backends = entries | map(attribute="recipe.variant") | list %}
+{% if 's3' in backends %}
+from collections.abc import AsyncGenerator
+
+from papilio_storage.aio import Storage
+{% endif %}
+from dishka import Provider{{ ', Scope' if 's3' in backends else '' }}
+
+from .config import Config{{ ', Local' if 'local' in backends else '' }}{{ ', S3' if 's3' in backends else '' }}
+{% if 'local' in backends %}
+
+
+def local(settings: Local, component: str) -> Provider:
+    from papilio_storage.aio.dishka import StorageProvider
+    from papilio_storage.local.aio import LocalStorage
+
+    store = LocalStorage(settings.root)
+    return StorageProvider(store, component=component)
+{% endif %}
+{% if 's3' in backends %}
+
+
+def s3(settings: S3, component: str) -> Provider:
+    from papilio_storage.s3.aio import S3Storage
+
+    provider = Provider(scope=Scope.APP, component=component)
+
+    @provider.provide
+    async def connect() -> AsyncGenerator[Storage, None]:
+        async with S3Storage.connect(settings.bucket, **settings.options) as store:
+            yield store
+
+    return provider
+{% endif %}
+
+
+def providers(config: Config) -> tuple[Provider, ...]:
+    return (
+{% for item in entries %}
+        {{ item.recipe.variant }}(config.{{ item.name or 'default' }}, "{{ item.component }}"),
+{% endfor %}
+    )

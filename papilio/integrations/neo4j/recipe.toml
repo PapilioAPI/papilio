@@ -1,0 +1,4 @@
+group = "neo4j"
+requires = ["papilio-neo4j[dishka]"]
+
+[variants."client"]

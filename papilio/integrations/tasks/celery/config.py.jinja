@@ -1,0 +1,15 @@
+from typing import Any
+
+from pydantic import BaseModel, Field
+
+
+class Config(BaseModel):
+    url: str = "{{ options.url }}"
+{% if options.broker != "memory" %}
+    options: dict[str, Any] = Field(default_factory=lambda: {
+        "task_default_queue": "{{ package }}_{{ slot }}",
+        "broker_pool_limit": 10,
+    })
+{% else %}
+    options: dict[str, Any] = Field(default_factory=dict)
+{% endif %}

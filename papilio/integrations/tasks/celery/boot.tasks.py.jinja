@@ -1,0 +1,12 @@
+{% if options.broker != 'memory' %}
+from {{ package }}.platform.{{ slot }}.provider import application
+
+from .config import Config
+from .discovery import sections
+
+config = Config()
+modules = sections("{{ discovery.get(slot, slot) }}")
+app = application(config.{{ slot }}, modules)
+if not any(not task.startswith("celery.") for task in app.tasks):
+    raise ValueError("Register a {{ options.type }}Router in apps/<app>/{{ discovery.get(slot, slot) }}/ with @router.task.")
+{% endif %}

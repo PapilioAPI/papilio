@@ -1,0 +1,27 @@
+from papilio_auth import Authorizer, Perm, Verifier
+{% if slots.api.recipe.variant == "fastapi" %}
+from papilio_fastapi.dependencies.dishka import DishkaAuthStore
+
+store = DishkaAuthStore()
+store.bearer(Verifier)
+store.permission(Perm, Authorizer)
+store.permission(int, Authorizer)
+{% else %}
+from papilio_http.auth import AuthStore
+from papilio_litestar.dependencies.dishka import authenticate
+
+store = AuthStore()
+identity = authenticate(Verifier)
+
+
+@store.authenticate
+async def verify(connection):
+    return await identity(connection, connection.route_handler)
+
+
+@store.authorize(Perm)
+@store.authorize(int)
+async def authorize(connection, user, scope: str, permission: int) -> None:
+    service = await connection.state.dishka_container.get(Authorizer)
+    await service.authorize(user, scope, permission)
+{% endif %}

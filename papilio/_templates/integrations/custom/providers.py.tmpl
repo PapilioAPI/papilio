@@ -1,7 +1,0 @@
-from dishka import Provider, Scope
-
-from .config import $model
-
-
-def provider(options: $model) -> Provider:
-    return Provider(scope=Scope.APP)

@@ -1,0 +1,13 @@
+from dishka import Provider, Scope
+{% if variant == "config" %}
+
+from .config import Config
+{% endif %}
+
+
+def providers({% if variant == "config" %}config: Config{% endif %}) -> tuple[Provider, ...]:
+    provider = Provider(scope=Scope.APP)
+{% if variant == "config" %}
+    provider.provide(lambda: config, provides=Config)
+{% endif %}
+    return (provider,)

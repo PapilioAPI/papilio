@@ -1,0 +1,4 @@
+{% if options.broker != 'memory' %}
+{{ slot }}: papilio-celery worker run {{ package }}.boot.{{ slot }}:app
+scheduler{{ choice.suffix }}: papilio-celery scheduler beat {{ package }}.boot.{{ slot }}:app
+{% endif %}

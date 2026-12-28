@@ -1,0 +1,4 @@
+group = "security"
+requires = ["papilio-security[passwords-async,passwords-dishka]"]
+
+[variants."passwords"]

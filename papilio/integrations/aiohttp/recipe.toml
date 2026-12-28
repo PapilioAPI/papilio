@@ -1,0 +1,4 @@
+group = "aiohttp"
+requires = ["aiohttp>=3.12,<4"]
+
+[variants."client"]

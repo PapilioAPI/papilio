@@ -1,0 +1,55 @@
+import typer
+from papilio_cli.commands import Commands
+from papilio_helpers.discovery import objects
+
+from .discovery import sections
+
+
+def scope():
+    from .container import scope as open_scope
+
+    return open_scope()
+
+
+def create_cli() -> typer.Typer:
+    cli = typer.Typer(help="{{ distribution }} commands", no_args_is_help=True)
+
+    @cli.callback()
+    def root() -> None:
+        """Run an application command."""
+
+{% if processes %}
+    cli.command()(run)
+
+{% endif %}
+    for app, modules in sections("{{ discovery.get('cli', 'cli') }}").items():
+        commands = [item for module in modules for item in objects(module, Commands)]
+        if commands:
+            group = typer.Typer(no_args_is_help=True)
+            for command in commands:
+                command.register(group, scope)
+            cli.add_typer(group, name=app.replace("_", "-"))
+    return cli
+
+
+def main() -> None:
+    cli = create_cli()
+    cli()
+
+{% if processes %}
+
+def run(processes: list[str] = typer.Argument(...)) -> None:
+    """Start selected processes from the installed Procfile."""
+    from os import environ, execve, pathsep
+    from pathlib import Path
+    from sys import executable
+
+    procfile = Path(__file__).with_name("Procfile")
+    available = {line.partition(":")[0] for line in procfile.read_text().splitlines()}
+    unknown = set(processes) - available
+    if unknown:
+        raise typer.BadParameter("Choose from " + ", ".join(sorted(available)))
+    executable_path = Path(executable).with_name("honcho")
+    path = f"{executable_path.parent}{pathsep}{environ.get('PATH', '')}"
+    execve(executable_path, ["honcho", "start", "-f", str(procfile), *processes], dict(environ, PATH=path))
+{% endif %}

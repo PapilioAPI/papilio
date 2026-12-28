@@ -1,0 +1,8 @@
+from dishka import Provider
+from papilio_es.dishka import EngineProvider
+
+from .config import Config
+
+
+def providers(config: Config) -> tuple[Provider, ...]:
+    return (EngineProvider(config.url, **config.options),)

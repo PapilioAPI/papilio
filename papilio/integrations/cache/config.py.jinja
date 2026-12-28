@@ -1,0 +1,14 @@
+from pydantic import BaseModel
+
+
+class Config(BaseModel):
+    ttl: int = 300
+{% if variant != "redis" %}
+    max_entries: int = 1024
+{% endif %}
+{% if variant != "memory" %}
+    namespace: str = "{{ package }}"
+{% endif %}
+{% if variant == "layered" %}
+    local_ttl: int = 30
+{% endif %}

@@ -1,0 +1,4 @@
+{% if options.broker != "memory" %}
+{{ slot }}: papilio-taskiq broker run {{ package }}.boot.{{ slot }}:worker
+scheduler{{ choice.suffix }}: papilio-taskiq scheduler beat {{ package }}.boot.scheduler{{ choice.suffix }}:scheduler
+{% endif %}

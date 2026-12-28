@@ -1,0 +1,21 @@
+from papilio_{{ slots.api.recipe.variant }}.middleware.rate_limit import {{ 'RedisLimit' if variant == 'redis' else 'MemoryLimit' }}
+{% if variant == 'redis' %}
+from papilio_redis import Client
+{% endif %}
+{% if slots.api.recipe.variant == 'fastapi' %}
+from starlette.middleware import Middleware
+{% endif %}
+
+
+def limit(quota: str | None{% if variant == 'redis' %}, client: Client[bytes]{% endif %}):
+{% if slots.api.recipe.variant == 'fastapi' %}
+{% if variant == 'redis' %}
+    return Middleware(RedisLimit, quota=quota, db=client, prefix="{{ package }}")
+{% else %}
+    return Middleware(MemoryLimit, quota=quota)
+{% endif %}
+{% elif variant == 'redis' %}
+    return RedisLimit(quota=quota, db=client, prefix="{{ package }}")
+{% else %}
+    return MemoryLimit(quota=quota)
+{% endif %}

@@ -1,0 +1,28 @@
+{% set backends = entries | map(attribute="recipe.variant") | list %}
+{% if 'local' in backends %}
+from pathlib import Path
+{% endif %}
+{% if 's3' in backends %}
+from typing import Any
+{% endif %}
+
+from pydantic import BaseModel{{ ', Field' if 's3' in backends else '' }}
+{% if 'local' in backends %}
+
+
+class Local(BaseModel):
+    root: Path
+{% endif %}
+{% if 's3' in backends %}
+
+
+class S3(BaseModel):
+    bucket: str
+    options: dict[str, Any] = Field(default_factory=dict)
+{% endif %}
+
+
+class Config(BaseModel):
+{% for item in entries %}
+    {{ item.name or 'default' }}: {{ 'Local' if item.recipe.variant == 'local' else 'S3' }}
+{% endfor %}

@@ -1,0 +1,4 @@
+group = "es"
+requires = ["papilio-es[dishka]"]
+
+[variants."client"]

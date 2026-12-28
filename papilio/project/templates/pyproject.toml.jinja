@@ -1,0 +1,32 @@
+[build-system]
+requires = ["hatchling>=1.32,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "{{ distribution }}"
+version = "0.1.0"
+requires-python = ">=3.11"
+{% if library %}
+dependencies = []
+{% else %}
+dependencies = [
+    "dishka>=1.10.1,<2",
+    "papilio-cli[dishka]>=0.1.0,<0.2",
+    "papilio-helpers[settings-dishka,settings-yaml]>=0.1.0,<0.2",
+    "typer>=0.27,<1",
+]
+
+[project.scripts]
+{{ distribution }} = "{{ package }}.app:main"
+{% endif %}
+
+[tool.hatch.build.targets.wheel]
+packages = ["{{ package }}"]
+
+[tool.papilio]
+package = "{{ package }}"
+manager = "{{ manager }}"
+library = {{ "true" if library else "false" }}
+
+[tool.papilio.apps]
+default = ["domain", "contracts", "services"]

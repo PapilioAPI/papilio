@@ -1,0 +1,4 @@
+group = "httpx"
+requires = ["httpx>=0.28,<1"]
+
+[variants."client"]

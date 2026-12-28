@@ -1,0 +1,37 @@
+from functools import cache
+from importlib.util import find_spec
+from pkgutil import iter_modules
+from types import ModuleType
+
+from papilio_helpers.discovery import from_path, load_module, load_modules
+
+from {{ package }} import apps, platform
+
+
+@cache
+def children(package: ModuleType) -> list[str]:
+    entries = iter_modules(package.__path__, prefix=f"{package.__name__}.")
+    return sorted(entry.name for entry in entries if entry.ispkg)
+
+
+@cache
+def sections(section: str) -> dict[str, list[ModuleType]]:
+    groups: dict[str, list[ModuleType]] = {}
+    for app in children(apps):
+        name = app
+        for part in section.split("."):
+            name = f"{name}.{part}"
+            if find_spec(name) is None:
+                break
+        else:
+            package = load_module(name)
+            modules = from_path(package)
+            groups[app.rsplit(".", 1)[-1]] = load_modules(*modules)
+    return groups
+
+
+@cache
+def providers() -> list[ModuleType]:
+    targets = [f"{app}.providers" for app in children(apps)]
+    targets.extend(f"{item}.provider" for item in children(platform))
+    return load_modules(*(name for name in targets if find_spec(name) is not None))

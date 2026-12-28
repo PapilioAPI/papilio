@@ -1,0 +1,8 @@
+group = "storage"
+requires = []
+
+[variants."local"]
+requires = ["papilio-storage[local-aio]"]
+
+[variants."s3"]
+requires = ["papilio-storage[s3-aio]"]

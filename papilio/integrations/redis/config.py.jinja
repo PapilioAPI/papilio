@@ -1,0 +1,14 @@
+from functools import cached_property
+from typing import Any
+
+from papilio_redis import Client
+from pydantic import BaseModel, Field
+
+
+class Config(BaseModel):
+    url: str = "redis://localhost:6379/0"
+    options: dict[str, Any] = Field(default_factory=dict)
+
+    @cached_property
+    def client(self) -> Client[bytes]:
+        return Client.from_url(self.url, decode_responses=False, **self.options)

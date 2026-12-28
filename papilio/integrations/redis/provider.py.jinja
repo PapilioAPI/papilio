@@ -1,0 +1,8 @@
+from dishka import Provider
+from papilio_redis.dishka import ClientProvider
+
+from .config import Config
+
+
+def providers(config: Config) -> tuple[Provider, ...]:
+    return (ClientProvider(config.client),)

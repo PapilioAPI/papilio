@@ -1,0 +1,67 @@
+{% set cls = options.type %}
+from collections.abc import Callable, AsyncGenerator
+from types import ModuleType
+
+from dishka import Provider, Scope
+from papilio_helpers.discovery import objects
+from papilio_taskiq.brokers.{{ options.module }} import (
+    {{ cls }}App, {{ cls }}Router, {{ cls }}{{ 'Runner' if options.broker == 'memory' else 'Producer' }},
+)
+{% if choice.results %}
+from papilio_taskiq.results.reader import ResultReader, open_results
+from papilio_taskiq.results.redis import RedisAsyncResultBackend
+
+from {{ package }}.platform.redis.config import Config as RedisConfig
+{% endif %}
+
+from .broker import build
+from .config import Config
+
+
+def application(config: Config, modules: dict[str, list[ModuleType]]{% if choice.results and options.broker == 'memory' %}, redis: RedisConfig{% endif %}) -> {{ cls }}App:
+{% if choice.results and options.broker == 'memory' %}
+    app = build(config, backend(config, redis))
+{% else %}
+    app = build(config)
+{% endif %}
+    for group in modules.values():
+        for module in group:
+            for router in objects(module, {{ cls }}Router):
+                app.include_router(router)
+    return app
+{% if choice.results %}
+
+
+def backend(config: Config, redis: RedisConfig) -> RedisAsyncResultBackend:
+    return RedisAsyncResultBackend(
+        redis.url, result_ex_time=config.result_ttl, prefix_str="{{ package }}:{{ slot }}:",
+    )
+{% endif %}
+
+
+def providers(
+    config: Config, modules: Callable[[], dict[str, list[ModuleType]]],
+{% if choice.results %}
+    redis: RedisConfig,
+{% endif %}
+) -> tuple[Provider, ...]:
+    provider = Provider(scope=Scope.APP, component="{{ choice.component }}")
+
+    @provider.provide
+    async def producer() -> AsyncGenerator[{{ cls }}{{ 'Runner' if options.broker == 'memory' else 'Producer' }}, None]:
+{% if choice.results and options.broker == 'memory' %}
+        app = application(config, modules(), redis)
+{% else %}
+        app = application(config, modules())
+{% endif %}
+        async with app.{{ 'run' if options.broker == 'memory' else 'producer' }}() as publisher:
+            yield publisher
+{% if choice.results %}
+
+    @provider.provide
+    async def reader() -> AsyncGenerator[ResultReader, None]:
+        async with open_results(lambda: backend(config, redis)) as results:
+            yield results
+{% endif %}
+
+    return (provider,)

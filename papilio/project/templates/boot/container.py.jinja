@@ -1,0 +1,43 @@
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
+
+from dishka import AsyncContainer, Provider, make_async_container
+from papilio_helpers.discovery import objects
+from papilio_helpers.settings.dishka import SettingsProvider
+{% if 'cache' in slots %}
+from papilio_cache import CacheBackend, cache
+{% endif %}
+{% if bindings %}
+
+{% for key in bindings %}
+from {{ package }}.platform.{{ key }}.provider import providers as {{ key }}_providers
+{% endfor %}
+{% endif %}
+
+from .config import Config
+from .discovery import providers{% if sections %}, sections{% endif %}
+
+
+def container(config: Config, *extra: Provider) -> AsyncContainer:
+    bindings = [item for module in providers() for item in objects(module, Provider)]
+{% for key in bindings %}
+    bindings.extend({{ key }}_providers({% if key in configs %}config.{{ key }}{% endif %}{% if key in sections %}, lambda: sections("{{ sections[key] }}"){% endif %}{% if key in sections and groups[key][0].results %}, config.redis{% endif %}))
+{% endfor %}
+    settings = SettingsProvider(config)
+    return make_async_container(settings, *bindings, *extra)
+
+
+@asynccontextmanager
+async def scope() -> AsyncGenerator[AsyncContainer, None]:
+    config = Config()
+    app = container(config)
+    try:
+        async with app() as request:
+{% if 'cache' in slots %}
+            with cache.bind(await app.get(CacheBackend)):
+                yield request
+{% else %}
+            yield request
+{% endif %}
+    finally:
+        await app.close()

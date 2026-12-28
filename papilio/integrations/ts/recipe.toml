@@ -1,0 +1,4 @@
+group = "ts"
+requires = ["papilio-ts[dishka]"]
+
+[variants."client"]

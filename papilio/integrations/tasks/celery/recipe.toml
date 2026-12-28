@@ -1,0 +1,74 @@
+group = "tasks"
+requires = []
+
+[variants."celery:memory"]
+module = "memory"
+type = "InMemory"
+broker = "memory"
+url = "memory://"
+requires = ["papilio-celery[cli,memory]"]
+section = "tasks"
+
+[variants."celery:rabbit"]
+module = "rabbit"
+type = "Rabbit"
+broker = "rabbit"
+url = "amqp://guest:guest@localhost:5672/"
+requires = ["papilio-celery[cli,rabbit]"]
+section = "tasks"
+
+[variants."celery:redis-list"]
+module = "redis_list"
+type = "RedisList"
+broker = "redis-list"
+url = "redis://localhost:6379/0"
+requires = ["papilio-celery[cli,redis-list]"]
+section = "tasks"
+
+[variants."celery:sqs"]
+module = "sqs"
+type = "SQS"
+broker = "sqs"
+url = "sqs://"
+requires = ["papilio-celery[cli,sqs]"]
+section = "tasks"
+
+[variants."celery:pgmq"]
+module = "pgmq"
+type = "PGMQ"
+broker = "pgmq"
+url = "pgmq://localhost/postgres"
+requires = ["papilio-celery[cli,pgmq]"]
+section = "tasks"
+
+[variants."celery:confluent"]
+module = "confluent"
+type = "Confluent"
+broker = "confluent"
+url = "confluentkafka://localhost:9092"
+requires = ["papilio-celery[cli,confluent]"]
+section = "tasks"
+
+[variants."celery:gcpubsub"]
+module = "gcpubsub"
+type = "PubSub"
+broker = "gcpubsub"
+url = "gcpubsub://"
+requires = ["papilio-celery[cli,gcpubsub]"]
+section = "tasks"
+
+[variants."celery:zookeeper"]
+module = "zookeeper"
+type = "ZooKeeper"
+broker = "zookeeper"
+url = "zookeeper://localhost:2181"
+requires = ["papilio-celery[cli,zookeeper]"]
+section = "tasks"
+
+[variants."celery:azure-storage-queues"]
+module = "azure_storage_queues"
+type = "AzureStorageQueues"
+broker = "azure-storage-queues"
+url = "azurestoragequeues://"
+requires = ["papilio-celery[cli,azure-storage-queues]"]
+section = "tasks"

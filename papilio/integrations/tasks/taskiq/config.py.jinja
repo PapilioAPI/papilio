@@ -1,0 +1,28 @@
+from typing import Any
+
+from pydantic import BaseModel, Field
+
+
+class Config(BaseModel):
+{% if options.broker != "memory" %}
+    url: str = "{{ options.url }}"
+    queue: str = "{{ package }}_{{ slot }}"
+{% if options.broker == "ydb" %}
+    database: str = "/local"
+{% endif %}
+{% endif %}
+{% if options.broker == "rabbit" %}
+    options: dict[str, Any] = Field(default_factory=lambda: {"exchange": "{{ package }}_{{ slot }}"})
+{% elif options.broker == "nats-jetstream" %}
+    options: dict[str, Any] = Field(default_factory=lambda: {
+        "stream_name": "{{ package }}_{{ slot }}",
+        "durable": "{{ package }}_{{ slot }}",
+    })
+{% elif options.broker == "nats" %}
+    options: dict[str, Any] = Field(default_factory=lambda: {"queue": "{{ package }}_{{ slot }}"})
+{% else %}
+    options: dict[str, Any] = Field(default_factory=dict)
+{% endif %}
+{% if choice.results %}
+    result_ttl: int = 3600
+{% endif %}

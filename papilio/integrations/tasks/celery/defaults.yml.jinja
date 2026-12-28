@@ -1,0 +1,8 @@
+url: "{{ options.url }}"
+{% if options.broker == "memory" %}
+options: {}
+{% else %}
+options:
+  task_default_queue: "{{ package }}_{{ slot }}"
+  broker_pool_limit: 10
+{% endif %}

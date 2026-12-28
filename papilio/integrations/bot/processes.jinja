@@ -1,0 +1,3 @@
+{% for item in entries %}
+{{ item.slot }}: python -m {{ package }}.boot.bot{{ ' ' + item.component if item.name else '' }}
+{% endfor %}

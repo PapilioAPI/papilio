@@ -1,0 +1,9 @@
+group = "ratelimit"
+requires = []
+
+[variants."memory"]
+owner = "api"
+
+[variants."redis"]
+owner = "api"
+redis = "yes"

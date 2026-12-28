@@ -1,0 +1,19 @@
+{% if 'db' in slots and slots.db.recipe.folder == 'db/tortoise' %}
+from papilio_tortoise.context import TortoiseContext
+{% endif %}
+{% if 'ratelimit' in slots and slots.ratelimit.recipe.variant == 'redis' %}
+from papilio_redis import Client
+{% endif %}
+{% if 'cache' in slots %}
+from {{ package }}.platform.cache.middleware import bind_cache
+{% endif %}
+{% if 'auth' in slots %}
+from {{ package }}.platform.api.auth import store
+{% endif %}
+{% if 'ratelimit' in slots %}
+from {{ package }}.platform.api.ratelimit import limit
+{% endif %}
+
+from .config import Config
+from .container import container
+from .discovery import sections

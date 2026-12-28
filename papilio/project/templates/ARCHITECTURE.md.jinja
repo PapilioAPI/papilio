@@ -1,0 +1,11 @@
+# Architecture
+
+Apps live in `{{ package }}/apps`. Each app owns its features. Use another
+app through its contracts. Keep library imports local to the feature that
+uses them.
+{% if not library %}
+
+`app.py` starts the CLI. Boot discovers commands and composes providers.
+Apps may import public platform tools. Platform components own shared
+configuration and clients and never import apps. Keep boot out of both.
+{% endif %}

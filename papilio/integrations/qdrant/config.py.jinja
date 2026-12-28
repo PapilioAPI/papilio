@@ -1,0 +1,8 @@
+from typing import Any
+
+from pydantic import BaseModel, Field
+
+
+class Config(BaseModel):
+    url: str = "http://localhost:6333"
+    options: dict[str, Any] = Field(default_factory=dict)

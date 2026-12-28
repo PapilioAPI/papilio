@@ -1,0 +1,4 @@
+{{ slot }}: papilio-faststream worker run {{ package }}.boot.{{ slot }}:worker --factory
+{% if 'outbox' in slots and slot == 'stream' %}
+relay: papilio-faststream outbox run {{ package }}.boot.stream:relay --factory
+{% endif %}

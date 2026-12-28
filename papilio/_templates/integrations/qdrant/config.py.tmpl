@@ -1,6 +1,0 @@
-from pydantic import BaseModel, SecretStr
-
-
-class QdrantConfig(BaseModel):
-    url: SecretStr | None = None
-    api_key: SecretStr | None = None

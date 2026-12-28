@@ -1,0 +1,13 @@
+group = "cache"
+requires = []
+
+[variants."memory"]
+requires = ["papilio-cache[memory]"]
+
+[variants."redis"]
+requires = ["papilio-cache[redis]"]
+redis = "yes"
+
+[variants."layered"]
+requires = ["papilio-cache[layered]"]
+redis = "yes"

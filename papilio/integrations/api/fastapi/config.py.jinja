@@ -1,0 +1,9 @@
+from pydantic import BaseModel
+
+
+class Config(BaseModel):
+    title: str = "{{ package }}"
+    version: str = "0.1.0"
+{% if 'ratelimit' in slots %}
+    quota: str | None = None
+{% endif %}

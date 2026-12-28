@@ -1,0 +1,12 @@
+# The 0.1 development builds contained both layouts. Require evidence in both wheels.
+[[migration]]
+package = "papilio-helpers"
+source = ">=0.1.0.dev0,<0.2"
+target = ">=0.1.0,<0.2"
+
+[migration.modules]
+"papilio_helpers.types.common" = "papilio_helpers.types"
+"papilio_helpers.types.files" = "papilio_helpers.types"
+"papilio_helpers.types.numbers" = "papilio_helpers.types"
+"papilio_helpers.types.sorting" = "papilio_helpers.types"
+"papilio_helpers.settings.dishka.provider" = "papilio_helpers.settings.dishka"

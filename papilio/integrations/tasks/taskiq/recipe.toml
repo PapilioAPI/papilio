@@ -1,0 +1,131 @@
+group = "tasks"
+requires = []
+
+[variants."taskiq:memory"]
+module = "memory"
+type = "InMemory"
+broker = "memory"
+url = "memory://"
+requires = ["papilio-taskiq[dishka]"]
+results = "papilio-taskiq[redis]"
+section = "tasks"
+
+[variants."taskiq:rabbit"]
+module = "rabbit"
+type = "Rabbit"
+broker = "rabbit"
+url = "amqp://guest:guest@localhost:5672/"
+requires = ["papilio-taskiq[dishka,rabbit]"]
+results = "papilio-taskiq[redis]"
+section = "tasks"
+
+[variants."taskiq:kafka"]
+module = "kafka"
+type = "Kafka"
+broker = "kafka"
+url = "localhost:9092"
+requires = ["papilio-taskiq[dishka,kafka]"]
+results = "papilio-taskiq[redis]"
+section = "tasks"
+
+[variants."taskiq:nats"]
+module = "nats"
+type = "Nats"
+broker = "nats"
+url = "nats://localhost:4222"
+requires = ["papilio-taskiq[dishka,nats]"]
+results = "papilio-taskiq[redis]"
+section = "tasks"
+
+[variants."taskiq:nats-jetstream"]
+module = "nats"
+type = "Nats"
+broker = "nats-jetstream"
+url = "nats://localhost:4222"
+requires = ["papilio-taskiq[dishka,nats]"]
+results = "papilio-taskiq[redis]"
+section = "tasks"
+
+[variants."taskiq:zmq"]
+module = "zmq"
+type = "ZeroMQ"
+broker = "zmq"
+url = "tcp://127.0.0.1:5555"
+requires = ["papilio-taskiq[dishka,zmq]"]
+results = "papilio-taskiq[redis]"
+section = "tasks"
+
+[variants."taskiq:postgresql"]
+module = "postgresql"
+type = "PostgreSQL"
+broker = "postgresql"
+url = "postgresql://localhost:5432/postgres"
+requires = ["papilio-taskiq[dishka,postgresql]"]
+results = "papilio-taskiq[redis]"
+section = "tasks"
+
+[variants."taskiq:service-bus"]
+module = "service_bus"
+type = "ServiceBus"
+broker = "service-bus"
+url = ""
+requires = ["papilio-taskiq[dishka,service-bus]"]
+results = "papilio-taskiq[redis]"
+section = "tasks"
+
+[variants."taskiq:sqs"]
+module = "sqs"
+type = "SQS"
+broker = "sqs"
+url = ""
+requires = ["papilio-taskiq[dishka,sqs]"]
+results = "papilio-taskiq[redis]"
+section = "tasks"
+
+[variants."taskiq:aio-sqs"]
+module = "sqs"
+type = "SQS"
+broker = "aio-sqs"
+url = ""
+requires = ["papilio-taskiq[dishka,aio-sqs]"]
+results = "papilio-taskiq[redis]"
+section = "tasks"
+
+[variants."taskiq:ydb"]
+module = "ydb"
+type = "Ydb"
+broker = "ydb"
+url = "grpc://localhost:2136"
+requires = ["papilio-taskiq[dishka,ydb]"]
+results = "papilio-taskiq[redis]"
+section = "tasks"
+
+[variants."taskiq:redis-list"]
+module = "redis_list"
+native = "ListQueueBroker"
+type = "RedisList"
+broker = "redis-list"
+url = "redis://localhost:6379/0"
+requires = ["papilio-taskiq[dishka,redis]"]
+results = "papilio-taskiq[redis]"
+section = "tasks"
+
+[variants."taskiq:redis-pubsub"]
+module = "redis_pubsub"
+native = "PubSubBroker"
+type = "RedisPubSub"
+broker = "redis-pubsub"
+url = "redis://localhost:6379/0"
+requires = ["papilio-taskiq[dishka,redis]"]
+results = "papilio-taskiq[redis]"
+section = "tasks"
+
+[variants."taskiq:redis-stream"]
+module = "redis_stream"
+native = "RedisStreamBroker"
+type = "RedisStream"
+broker = "redis-stream"
+url = "redis://localhost:6379/0"
+requires = ["papilio-taskiq[dishka,redis]"]
+results = "papilio-taskiq[redis]"
+section = "tasks"

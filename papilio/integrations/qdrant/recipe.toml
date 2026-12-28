@@ -1,0 +1,4 @@
+group = "qdrant"
+requires = ["papilio-qdrant"]
+
+[variants."client"]

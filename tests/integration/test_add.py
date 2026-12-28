@@ -1,308 +1,119 @@
+import json
 from pathlib import Path
 from tomllib import loads
 
 import pytest
-from packaging.requirements import Requirement
 from typer.testing import CliRunner
 
+from papilio._internal import _files
 from papilio.cli import main
-from papilio.project._create import create_project
 
 
-@pytest.fixture
-def project(tmp_path: Path) -> Path:
-    return create_project("orders-demo", tmp_path / "orders")
+def test_offline_listing() -> None:
+    result = CliRunner().invoke(main, ["list", "--json"])
+    assert result.exit_code == 0
+    data = json.loads(result.stdout)
+    assert "sqlalchemy:postgres" in data["db"]
+    assert "search" in data["papilio-fastapi"]
+    assert "outbox" in data["stream"]
+    assert "taskiq --broker nats-jetstream" in data["tasks"]
 
 
-def test_add_tools_merges_extras_without_duplication(project: Path) -> None:
+def test_library_adds_packages_only(tmp_path: Path) -> None:
     runner = CliRunner()
-    command = ["add", "tools", "numeric", "--path", str(project)]
-    for _ in range(2):
-        result = runner.invoke(main, command)
-        assert result.exit_code == 0, result.output
-
-    manifest = loads((project / "pyproject.toml").read_text(encoding="utf-8"))
-    requirements = [Requirement(value) for value in manifest["project"]["dependencies"]]
-    tools = [requirement for requirement in requirements if requirement.name == "papilio-tools"]
-    assert len(tools) == 1
-    assert tools[0].extras == {"settings-dishka", "settings-yaml", "numeric"}
+    target = ["--path", str(tmp_path)]
+    assert runner.invoke(main, ["new", "shop", "--library", *target]).exit_code == 0
+    command = ["add", "package", "papilio-fastapi", "--extra", "search", "--json", *target]
+    assert json.loads(runner.invoke(main, command).stdout)["files"] == ["pyproject.toml"]
+    assert json.loads(runner.invoke(main, command).stdout)["files"] == []
+    assert runner.invoke(main, ["add", "api", "fastapi", *target]).exit_code != 0
+    assert not (tmp_path / "shop/boot").exists()
 
 
-def test_rich_list_shows_bundled_tools_and_installable_extras() -> None:
-    result = CliRunner().invoke(main, ["list", "tools"], terminal_width=140)
+def test_preview_preserves_local_config_and_permissions(project: Path) -> None:
+    local = project / "config.yml"
+    text = '# my application\nredis:\n  url: "redis://example:1234"\n'
+    local.write_text(text)
+    local.chmod(0o600)
+    runner = CliRunner()
+    command = ["add", "redis", "--json", "--path", str(project)]
+    preview = json.loads(runner.invoke(main, [*command, "--dry-run"]).stdout)
+    assert local.read_text() == text
+    assert not (project / "shop/platform/redis").exists()
+    assert preview["files"] == json.loads(runner.invoke(main, command).stdout)["files"]
+    assert json.loads(runner.invoke(main, command).stdout)["files"] == []
+    assert local.stat().st_mode & 0o777 == 0o600
+    assert text in local.read_text()
+    assert "redis://example" not in (project / "config.example.yml").read_text()
+
+
+@pytest.mark.parametrize("contents", ["[broken", "- value", "redis: invalid"])
+def test_bad_yaml_does_not_change_project(project: Path, contents: str) -> None:
+    (project / "config.yml").write_text(contents)
+    manifest = project / "pyproject.toml"
+    before = manifest.read_bytes()
+    failed = CliRunner().invoke(main, ["add", "redis", "--path", str(project)])
+    assert failed.exit_code == 1 and failed.stderr
+    assert manifest.read_bytes() == before
+    assert not (project / "shop/platform/redis").exists()
+
+
+def test_symlinked_config_is_never_replaced(project: Path) -> None:
+    local = project / "config.yml"
+    local.unlink()
+    local.symlink_to(project / "config.example.yml")
+    failed = CliRunner().invoke(main, ["add", "redis", "--path", str(project)])
+    assert failed.exit_code == 1
+    assert local.is_symlink() and local.read_text() == "{}\n"
+    assert not (project / "shop/platform/redis").exists()
+
+
+def test_late_write_failure_restores_files(project: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    before = {p: p.read_bytes() for p in project.rglob("*") if p.is_file()}
+    replace = _files.rewrite
+
+    def fail_manifest(path: Path, expected: str, content: str) -> None:
+        if path.name == "pyproject.toml":
+            raise OSError("disk full")
+        replace(path, expected, content)
+
+    monkeypatch.setattr(_files, "rewrite", fail_manifest)
+    result = CliRunner().invoke(main, ["add", "api", "litestar", "--path", str(project)])
+    assert "disk full" in result.stderr
+    assert before == {p: p.read_bytes() for p in project.rglob("*") if p.is_file()}
+    assert not (project / "shop/platform/api").exists()
+
+
+def test_discovery_uses_the_project_setting(project: Path) -> None:
+    manifest = project / "pyproject.toml"
+    with manifest.open("a") as f:
+        f.write('\n[tool.papilio.discovery]\ntasks="jobs"\n')
+    result = CliRunner().invoke(
+        main, ["add", "tasks", "taskiq", "--broker", "nats", "--path", str(project)]
+    )
     assert result.exit_code == 0, result.output
-    assert "discovery" in result.output and "bundled" in result.output
-    assert "numeric" in result.output and "dependency" in result.output
+    assert loads(manifest.read_text())["tool"]["papilio"]["discovery"] == {"tasks": "jobs"}
+    for module in ("tasks", "scheduler", "container"):
+        assert 'sections("jobs")' in (project / f"shop/boot/{module}.py").read_text()
+
+
+def test_listing_filters_by_positional_group() -> None:
+    result = CliRunner().invoke(main, ["list", "storage", "--json"])
+    assert result.exit_code == 0, result.output
+    assert json.loads(result.stdout) == {"storage": ["local", "s3"]}
 
 
 @pytest.mark.parametrize(
-    ("group", "examples"),
+    "section",
     [
-        (
-            "tools",
-            (
-                "thread.run",
-                "papilio_tools.asyncio",
-                "process.isolated",
-                "wings.query",
-                "numeric.array",
-            ),
-        ),
-        ("redis", ("Client", "JsonCodec")),
-        ("cache", ("RedisCache", "CacheProvider")),
-        ("graph", ("in-memory", "Neo4j")),
-        ("vector", ("Chroma", "Qdrant")),
+        'discovery = {api = "bad.path()"}',
+        'integrations = ["redis"]',
+        'integrations = {db = {key = "redis:client"}}',
     ],
 )
-def test_list_explains_when_to_select_each_integration(
-    group: str, examples: tuple[str, ...]
-) -> None:
-    result = CliRunner().invoke(main, ["list", group], terminal_width=200)
-    assert result.exit_code == 0, result.output
-    assert f"papilio-{group} extra" not in result.output
-    for example in examples:
-        assert example in result.output
-
-
-def test_add_redis_previews_and_preserves_existing_config(project: Path) -> None:
-    runner = CliRunner()
-    active = project / "config.yml"
-    active.write_text("# local custom values\nname: local\n", encoding="utf-8")
-    initial = active.read_bytes()
-    adapter = project / "src" / "orders_demo" / "platform/redis/providers.py"
-    command = ["add", "redis", "--path", str(project)]
-
-    preview = runner.invoke(main, [*command, "--dry-run"], terminal_width=140)
-    assert preview.exit_code == 0, preview.output
-    assert "config.yml" in preview.output
-    assert active.read_bytes() == initial
-    assert not adapter.exists()
-
-    result = runner.invoke(main, command)
-    assert result.exit_code == 0, result.output
-    assert adapter.exists()
-    assert "# local custom values" in active.read_text(encoding="utf-8")
-    assert "redis://127.0.0.1:6379/0" in (project / "config.example.yml").read_text()
-    for path in (active, project / "config.example.yml", project / "pyproject.toml"):
-        original = path.read_bytes()
-        rerun = runner.invoke(main, command)
-        assert rerun.exit_code == 0, rerun.output
-        assert path.read_bytes() == original
-
-    active.write_text("redis: {url: ''}\n", encoding="utf-8")
-    doctor = runner.invoke(main, ["doctor", "--path", str(project)])
-    assert doctor.exit_code == 1
-    assert "redis.url" in doctor.output
-
-
-def test_invalid_config_blocks_recipe_before_writing_manifest(project: Path) -> None:
-    (project / "config.yml").write_text("- invalid structure\n", encoding="utf-8")
-    manifest = project / "pyproject.toml"
-    initial = manifest.read_bytes()
-    result = CliRunner().invoke(main, ["add", "redis", "--path", str(project)])
-
-    assert result.exit_code == 1
-    assert manifest.read_bytes() == initial
-
-
-def test_add_cache_wires_config_providers_and_execution_once(project: Path) -> None:
-    runner = CliRunner()
-    command = ["add", "cache", "--path", str(project)]
-    source = project / "src" / "orders_demo"
-    adapter = source / "platform/cache/providers.py"
-    manifest = project / "pyproject.toml"
-    result = runner.invoke(main, [*command, "--dry-run"], terminal_width=140)
-    assert result.exit_code == 0, result.output
-    assert "cache.py" in result.output
-    assert not adapter.exists()
-
-    result = runner.invoke(main, command)
-    assert result.exit_code == 0, result.output
-    requirements = [
-        Requirement(value)
-        for value in loads(manifest.read_text(encoding="utf-8"))["project"]["dependencies"]
-    ]
-    (cache,) = [requirement for requirement in requirements if requirement.name == "papilio-cache"]
-    assert cache.extras == {"dishka", "memory"}
-    assert all(requirement.name != "papilio-redis" for requirement in requirements)
-    assert not adapter.with_name("redis.py").exists()
-    assert "redis:" not in (project / "config.yml").read_text()
-    assert "0.1.0" not in cache.specifier
-    assert "0.1.1" in cache.specifier
-    config = source / "bootstrap" / "config.py"
-    web = source / "bootstrap" / "api.py"
-    cli = source / "bootstrap/cli.py"
-    registry = source / "bootstrap/container.py"
-    assert "cache_setup.provider" in registry.read_text()
-    assert "cache_setup.CacheMiddleware" in web.read_text()
-    assert "cache_setup.bind" in cli.read_text()
-    assert "cache: CacheConfig" in config.read_text()
-    files = (registry, adapter, manifest, config, web, cli, project / "config.yml")
-    before = [path.read_bytes() for path in files]
-    rerun = runner.invoke(main, command)
-    assert rerun.exit_code == 0, rerun.output
-    assert [path.read_bytes() for path in files] == before
-
-
-def test_add_all_tools_registers_every_optional_extra(project: Path) -> None:
-    result = CliRunner().invoke(main, ["add", "tools", "all", "--path", str(project)])
-    assert result.exit_code == 0, result.output
-    manifest = loads((project / "pyproject.toml").read_text(encoding="utf-8"))
-    installed = [Requirement(value) for value in manifest["project"]["dependencies"]]
-    (requirement,) = [value for value in installed if value.name == "papilio-tools"]
-    assert requirement.extras == {
-        "files",
-        "numeric",
-        "process",
-        "settings-dishka",
-        "settings-yaml",
-        "wings",
-    }
-
-
-def test_cache_preserves_custom_python_and_survives_reset(project: Path) -> None:
-    runner = CliRunner()
-    package = project / "src/orders_demo"
-    config = package / "bootstrap/config.py"
-    custom = config.read_text().replace("import BaseModel,", "import BaseModel, PositiveInt,")
-    config.write_text(custom)
-    for args in (["add", "cache"], ["doctor"]):
-        result = runner.invoke(main, [*args, "--path", str(project)])
-        assert result.exit_code == 0, result.output
-    assert "import BaseModel, PositiveInt," in config.read_text()
-    result = runner.invoke(main, ["reset", "platform", "--apply", "--path", str(project)])
-    assert result.exit_code == 0, result.output
-    assert "cache_setup.provider" in (package / "bootstrap/container.py").read_text()
-    assert "cache_setup.CacheMiddleware" in (package / "bootstrap/api.py").read_text()
-    assert (package / "platform/cache/providers.py").is_file()
-
-
-@pytest.mark.parametrize("order", [("redis", "cache"), ("cache", "redis")])
-def test_shared_cache_requires_an_explicit_redis_integration(
-    project: Path, order: tuple[str, str]
-) -> None:
-    runner = CliRunner()
-    for group in order:
-        result = runner.invoke(main, ["add", group, "--path", str(project)])
-        assert result.exit_code == 0, result.output
-    assert (project / "src/orders_demo/platform/cache/redis.py").is_file()
-    config = project / "config.yml"
-    config.write_text("redis: {max_connections: 2}\ncache: {backend: layered}\n")
-    assert runner.invoke(main, ["doctor", "--path", str(project)]).exit_code == 0
-    config.write_text("redis: {max_connections: 1}\ncache: {backend: layered}\n")
-    result = runner.invoke(main, ["doctor", "--path", str(project)])
-    assert result.exit_code == 1
-    assert "max_connections" in result.output
-
-
-@pytest.mark.parametrize("value", ["false", "{backend: unknown}", "{ttl: 0}", "{backend: redis}"])
-def test_doctor_rejects_bad_cache_configuration(project: Path, value: str) -> None:
-    runner = CliRunner()
-    assert runner.invoke(main, ["add", "cache", "--path", str(project)]).exit_code == 0
-    (project / "config.yml").write_text(f"cache: {value}\n")
-    result = runner.invoke(main, ["doctor", "--path", str(project)])
-    assert result.exit_code == 1
-    assert "cache" in result.output
-
-
-def test_add_rolls_back_after_a_late_write_failure(
-    project: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    def snapshot() -> dict[Path, bytes]:
-        return {file: file.read_bytes() for file in project.rglob("*") if file.is_file()}
-
-    before = snapshot()
-    replace = Path.replace
-
-    def fail_active(self: Path, target: str | Path) -> Path:
-        if target == project / "config.yml":
-            raise OSError("injected write failure")
-        return replace(self, target)
-
-    monkeypatch.setattr(Path, "replace", fail_active)
-    result = CliRunner().invoke(main, ["add", "redis", "--path", str(project)])
-    assert result.exit_code == 1
-    assert "injected write failure" in result.output
-    assert snapshot() == before
-
-
-@pytest.mark.parametrize("file", ["bootstrap/config.py", "bootstrap/api.py", "bootstrap/cli.py"])
-def test_missing_cache_hooks_are_reported_before_writes(project: Path, file: str) -> None:
-    source = project / "src/orders_demo"
-    path = source / file
-    path.write_text("# Old starter\n")
-    manifest = project / "pyproject.toml"
-    before = manifest.read_bytes()
-    result = CliRunner().invoke(main, ["add", "cache", "--path", str(project)])
-    assert result.exit_code == 1
-    assert file in result.output
-    assert manifest.read_bytes() == before
-    assert not (source / "platform/cache/providers.py").exists()
-
-
-def test_doctor_detects_and_add_restores_missing_shared_adapter(project: Path) -> None:
-    runner = CliRunner()
-    for group in ("cache", "redis"):
-        assert runner.invoke(main, ["add", group, "--path", str(project)]).exit_code == 0
-    integrations = project / "src/orders_demo/platform"
-    shared = integrations / "cache/redis.py"
-    shared.unlink()
-    (project / "config.yml").write_text("redis: {}\ncache: {backend: redis}\n")
-    command = ["doctor", "--path", str(project)]
-    assert runner.invoke(main, command).exit_code == 1
-    assert runner.invoke(main, ["add", "cache", "--path", str(project)]).exit_code == 0
-    assert shared.is_file()
-    assert runner.invoke(main, command).exit_code == 0
-
-
-def test_add_rejects_linked_config_and_preserves_file_modes(project: Path) -> None:
-    active = project / "config.yml"
-    linked = project.parent / "settings.yml"
-    active.rename(linked)
-    active.symlink_to(linked)
-    manifest = project / "pyproject.toml"
-    before = manifest.read_bytes()
-    command = ["add", "cache", "--path", str(project)]
-    assert CliRunner().invoke(main, command).exit_code == 1
-    assert manifest.read_bytes() == before
-    active.unlink()
-    linked.rename(active)
-    active.chmod(0o600)
-    assert CliRunner().invoke(main, command).exit_code == 0
-    assert active.stat().st_mode & 0o777 == 0o600
-
-
-def test_app_and_integrations_preserve_custom_discovery(project: Path) -> None:
-    runner = CliRunner()
-    discovery = project / "src/orders_demo/bootstrap/discovery.py"
-    source = discovery.read_text() + "\n# Custom discovery for reports\n"
-    discovery.write_text(source)
-    for args in (["add", "app", "shop"], ["add", "integration", "httpx", "redis"], ["doctor"]):
-        result = runner.invoke(main, [*args, "--path", str(project)])
-        assert result.exit_code == 0, result.output
-        assert discovery.read_text() == source
-
-
-@pytest.mark.parametrize(
-    ("group", "option"),
-    [("stream", "nats"), ("bot", "aiogram"), ("es", "elasticsearch"), ("platform", "NAME")],
-)
-def test_list_explains_short_commands(group: str, option: str) -> None:
-    result = CliRunner().invoke(main, ["list", group], terminal_width=160)
-    assert result.exit_code == 0, result.output
-    assert option in result.output
-
-
-def test_api_search_adds_only_the_http_extra(project: Path) -> None:
-    manifest = project / "pyproject.toml"
-    before = {path: path.read_bytes() for path in project.rglob("*") if path.is_file()}
-    result = CliRunner().invoke(main, ["add", "api", "search", "--path", str(project)])
-    assert result.exit_code == 0, result.output
-    after = {path: path.read_bytes() for path in project.rglob("*") if path.is_file()}
-    assert after.pop(manifest) != before.pop(manifest)
-    assert after == before
-    dependencies = loads(manifest.read_text())["project"]["dependencies"]
-    requirements = [Requirement(value) for value in dependencies]
-    api = [item for item in requirements if item.name == "papilio-api"]
-    assert len(api) == 1
-    assert api[0].extras == {"fastapi-dishka", "search"}
+def test_invalid_generator_metadata_fails_before_writes(project: Path, section: str) -> None:
+    path = project / "pyproject.toml"
+    path.write_text(path.read_text().replace("[tool.papilio]", "[tool.papilio]\n" + section))
+    result = CliRunner().invoke(main, ["add", "api", "fastapi", "--path", str(project)])
+    assert result.exit_code == 1 and result.stderr
+    assert not (project / "shop/platform/api").exists()

@@ -1,0 +1,31 @@
+from collections.abc import AsyncGenerator, Callable
+from types import ModuleType
+
+from dishka import Provider, Scope
+from papilio_helpers.discovery import classes
+from papilio_tortoise.context import TortoiseContext, open_context
+from tortoise import Model
+
+from .config import Config
+
+
+def providers(
+    config: Config, models: Callable[[], dict[str, list[ModuleType]]],
+) -> tuple[Provider, ...]:
+    provider = Provider(scope=Scope.APP)
+
+    @provider.provide
+    async def database() -> AsyncGenerator[TortoiseContext, None]:
+        modules = config.modules
+        if not modules:
+            modules = {}
+            for app, group in models().items():
+                sources = [module.__name__ for module in group if classes(module, Model)]
+                if sources:
+                    modules[app] = sources
+        if not modules:
+            raise ValueError("Add models under apps/<app>/{{ discovery.get('db', options.section) }}/ or set db.modules.")
+        async with open_context(db_url=config.url, modules=modules) as context:
+            yield context
+
+    return (provider,)

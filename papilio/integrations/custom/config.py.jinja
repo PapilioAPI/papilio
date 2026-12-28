@@ -1,0 +1,7 @@
+{% if variant == "config" %}
+from pydantic import BaseModel
+
+
+class Config(BaseModel):
+    """Settings for {{ slot }}."""
+{% endif %}

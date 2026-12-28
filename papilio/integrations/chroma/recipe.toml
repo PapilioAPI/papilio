@@ -1,0 +1,4 @@
+group = "chroma"
+requires = ["papilio-chroma"]
+
+[variants."client"]

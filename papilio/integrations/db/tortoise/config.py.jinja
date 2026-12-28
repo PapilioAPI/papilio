@@ -1,0 +1,7 @@
+
+from pydantic import BaseModel, Field
+
+
+class Config(BaseModel):
+    url: str = "{{ options.url | replace('{{ package }}', package) }}"
+    modules: dict[str, list[str]] = Field(default_factory=dict)

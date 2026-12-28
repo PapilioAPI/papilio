@@ -1,0 +1,17 @@
+group = "db"
+requires = ["papilio-tortoise[dishka]"]
+
+[variants."tortoise:postgres"]
+section = "postgres"
+requires = ["asyncpg>=0.30,<1"]
+url = "postgres://localhost:5432/{{ package }}"
+
+[variants."tortoise:sqlite"]
+section = "sqlite"
+requires = ["aiosqlite>=0.20,<1"]
+url = "sqlite://{{ package }}.db"
+
+[variants."tortoise:mysql"]
+section = "mysql"
+requires = ["asyncmy>=0.2,<1"]
+url = "mysql://localhost:3306/{{ package }}"

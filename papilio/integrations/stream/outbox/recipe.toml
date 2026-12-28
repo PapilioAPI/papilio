@@ -1,0 +1,5 @@
+group = "outbox"
+requires = ["papilio-faststream[outbox-postgresql-dishka]"]
+
+[variants."postgres"]
+owner = "stream"

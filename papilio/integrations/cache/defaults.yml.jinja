@@ -1,0 +1,10 @@
+ttl: 300
+{% if variant != "redis" %}
+max_entries: 1024
+{% endif %}
+{% if variant != "memory" %}
+namespace: "{{ package }}"
+{% endif %}
+{% if variant == "layered" %}
+local_ttl: 30
+{% endif %}

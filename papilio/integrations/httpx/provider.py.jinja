@@ -1,0 +1,17 @@
+from collections.abc import AsyncGenerator
+
+import httpx
+from dishka import Provider, Scope
+
+from .config import Config
+
+
+def providers(config: Config) -> tuple[Provider, ...]:
+    provider = Provider(scope=Scope.APP)
+
+    @provider.provide
+    async def connect() -> AsyncGenerator[httpx.AsyncClient, None]:
+        async with httpx.AsyncClient(base_url=config.url, **config.options) as client:
+            yield client
+
+    return (provider,)

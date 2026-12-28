@@ -1,0 +1,20 @@
+from collections.abc import AsyncGenerator
+
+from papilio_qdrant import AsyncQdrant
+from dishka import Provider, Scope
+
+from .config import Config
+
+
+def providers(config: Config) -> tuple[Provider, ...]:
+    provider = Provider(scope=Scope.APP)
+
+    @provider.provide
+    async def connect() -> AsyncGenerator[AsyncQdrant, None]:
+        client = AsyncQdrant.from_url(config.url, **config.options)
+        try:
+            yield client
+        finally:
+            await client.close()
+
+    return (provider,)

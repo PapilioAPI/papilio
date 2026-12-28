@@ -1,0 +1,4 @@
+group = "api"
+requires = ["papilio-litestar[dishka]", "uvicorn>=0.34,<1"]
+
+[variants."litestar"]

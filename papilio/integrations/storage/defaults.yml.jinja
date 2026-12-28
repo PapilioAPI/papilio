@@ -1,0 +1,9 @@
+{% for item in entries %}
+{{ item.name or 'default' }}:
+{% if item.recipe.variant == 'local' %}
+  root: "./files/{{ item.name or 'default' }}"
+{% else %}
+  bucket: "{{ package | replace('_','-') }}-{{ item.component or 'default' }}"
+  options: {}
+{% endif %}
+{% endfor %}

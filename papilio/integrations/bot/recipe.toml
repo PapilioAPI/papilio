@@ -1,0 +1,4 @@
+group = "bot"
+requires = ["aiogram>=3.20,<4", "honcho>=2,<3"]
+
+[variants."aiogram"]

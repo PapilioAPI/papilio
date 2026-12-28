@@ -1,0 +1,23 @@
+from collections.abc import AsyncGenerator
+
+import grpc
+from dishka import Provider, Scope
+
+from .config import Config
+
+
+def providers(config: Config) -> tuple[Provider, ...]:
+    provider = Provider(scope=Scope.APP)
+
+    @provider.provide
+    async def connect() -> AsyncGenerator[grpc.aio.Channel, None]:
+        factory = grpc.aio
+        if config.secure:
+            credentials = grpc.ssl_channel_credentials()
+            channel = factory.secure_channel(config.url, credentials, **config.options)
+        else:
+            channel = factory.insecure_channel(config.url, **config.options)
+        async with channel:
+            yield channel
+
+    return (provider,)

@@ -1,0 +1,28 @@
+from collections.abc import AsyncGenerator
+
+from aiogram import Bot
+from dishka import Provider, Scope
+
+from .config import BotConfig, Config
+
+
+def bot(settings: BotConfig, component: str) -> Provider:
+    provider = Provider(scope=Scope.APP, component=component)
+
+    @provider.provide
+    async def connect() -> AsyncGenerator[Bot, None]:
+        token = settings.token.get_secret_value()
+        if not token:
+            raise ValueError(f"Configure the token for bot {component or 'default'}")
+        async with Bot(token) as client:
+            yield client
+
+    return provider
+
+
+def providers(config: Config) -> tuple[Provider, ...]:
+    return (
+{% for item in entries %}
+        bot(config.{{ item.name or 'default' }}, "{{ item.component }}"),
+{% endfor %}
+    )

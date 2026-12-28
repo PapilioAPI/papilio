@@ -1,0 +1,66 @@
+group = "stream"
+requires = []
+
+[variants."rabbit"]
+module = "rabbit"
+type = "Rabbit"
+broker = "rabbit"
+url = "amqp://guest:guest@localhost:5672/"
+requires = ["papilio-faststream[cli,rabbit-dishka]"]
+results = "papilio-faststream[results-redis]"
+
+[variants."kafka"]
+module = "kafka"
+type = "Kafka"
+broker = "kafka"
+url = "localhost:9092"
+requires = ["papilio-faststream[cli,kafka-dishka]"]
+results = "papilio-faststream[results-redis]"
+
+[variants."confluent"]
+module = "confluent"
+type = "Kafka"
+broker = "confluent"
+url = "localhost:9092"
+requires = ["papilio-faststream[cli,confluent-dishka]"]
+results = "papilio-faststream[results-redis]"
+
+[variants."nats"]
+module = "nats"
+type = "Nats"
+broker = "nats"
+url = "nats://localhost:4222"
+requires = ["papilio-faststream[cli,nats-dishka]"]
+results = "papilio-faststream[results-redis]"
+
+[variants."mqtt"]
+module = "mqtt"
+type = "MQTT"
+broker = "mqtt"
+url = "mqtt://localhost:1883"
+requires = ["papilio-faststream[cli,mqtt-dishka]"]
+results = "papilio-faststream[results-redis]"
+
+[variants."redis-list"]
+module = "redis_list"
+type = "RedisList"
+broker = "redis-list"
+url = "redis://localhost:6379/0"
+requires = ["papilio-faststream[cli,redis-dishka]"]
+results = "papilio-faststream[results-redis]"
+
+[variants."redis-pubsub"]
+module = "redis_pubsub"
+type = "RedisPubSub"
+broker = "redis-pubsub"
+url = "redis://localhost:6379/0"
+requires = ["papilio-faststream[cli,redis-dishka]"]
+results = "papilio-faststream[results-redis]"
+
+[variants."redis-stream"]
+module = "redis_stream"
+type = "RedisStream"
+broker = "redis-stream"
+url = "redis://localhost:6379/0"
+requires = ["papilio-faststream[cli,redis-dishka]"]
+results = "papilio-faststream[results-redis]"

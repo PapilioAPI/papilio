@@ -1,87 +1,58 @@
 from pathlib import Path
-from tomllib import loads
 
 import pytest
 from typer.testing import CliRunner
 
 from papilio.cli import main
-from papilio.project._create import create_project
-from papilio.project._doctor import doctor
 
 
-@pytest.fixture
-def project(tmp_path: Path) -> Path:
-    return create_project("orders", tmp_path / "orders")
-
-
-def test_custom_platform_is_typed_and_preserves_owned_files(project: Path) -> None:
+@pytest.mark.parametrize("config", [True, False])
+def test_custom_platform_is_optional_and_preserves_owned_code(project: Path, config: bool) -> None:
     runner = CliRunner()
     command = ["add", "platform", "sms", "--path", str(project)]
-    package = project / "src/orders"
-    directory = package / "platform/sms"
-    assert runner.invoke(main, [*command, "--dry-run"]).exit_code == 0
-    assert not directory.exists()
+    if config:
+        command.append("--config")
     assert runner.invoke(main, command).exit_code == 0
-    assert "sms: SmsConfig" in (package / "bootstrap/config.py").read_text()
-    assert "sms_setup.provider(config.sms)" in (package / "bootstrap/container.py").read_text()
-    provider = directory / "providers.py"
-    custom = provider.read_text() + "\n# Custom implementation\n"
-    provider.write_text(custom)
-    settings = project / "config.yml"
-    configured = settings.read_text().replace("sms: {}", "sms:\n  retries: 3")
-    settings.write_text(configured)
+    base = project / "shop/platform/sms"
+    assert (base / "config.py").exists() is config
+    assert ("sms:" in (project / "config.yml").read_text()) is config
+    provider = base / "provider.py"
+    provider.write_text("# custom adapter\n" + provider.read_text())
     assert runner.invoke(main, command).exit_code == 0
-    assert provider.read_text() == custom
-    assert settings.read_text() == configured
-    assert not doctor(project)
+    assert runner.invoke(main, ["add", "redis", "--path", str(project)]).exit_code == 0
+    assert provider.read_text().startswith("# custom adapter")
+    assert "sms_providers(" in (project / "shop/boot/container.py").read_text()
 
 
-@pytest.mark.parametrize("name", ["../api", "api", "run", "tasks_events", "model_dump", "db"])
+@pytest.mark.parametrize(
+    "name", ["api", "tasks_email", "class", "../escape", "_private", "model_dump", "run"]
+)
 def test_conflicting_platform_is_rejected(project: Path, name: str) -> None:
-    manifest = project / "pyproject.toml"
-    before = manifest.read_bytes()
     result = CliRunner().invoke(main, ["add", "platform", name, "--path", str(project)])
-    assert result.exit_code == 1
-    assert manifest.read_bytes() == before
+    assert result.exit_code == 1 and result.stderr
+    assert (project / "config.yml").read_text() == "{}\n"
 
 
 @pytest.mark.parametrize("drivers", [("local", "s3"), ("s3", "local")])
-def test_storage_backends_share_one_config(project: Path, drivers: tuple[str, str]) -> None:
+def test_storage_and_bots_support_independent_instances(
+    project: Path, drivers: tuple[str, str]
+) -> None:
     runner = CliRunner()
-    config = project / "config.yml"
-    for index, driver in enumerate((*drivers, drivers[0])):
-        result = runner.invoke(main, ["add", "storage", driver, "--path", str(project)])
-        assert result.exit_code == 0, result.output
-        if index == 0:
-            config.write_text(
-                config.read_text().replace(
-                    "storage: {}", "storage:\n  public: {driver: local, root: /data}"
-                )
-            )
-        assert "public: {driver: local, root: /data}" in config.read_text()
-    manifest = loads((project / "pyproject.toml").read_text())
-    assert manifest["tool"]["papilio"]["integrations"] == ["storage"]
-    packages = manifest["project"]["dependencies"]
-    files = [requirement for requirement in packages if requirement.startswith("papilio-files")]
-    assert len(files) == 1
-    assert "s3-aio" in files[0] and "local-aio" in files[0]
-
-
-@pytest.mark.parametrize("api", ["fastapi", "litestar"])
-def test_http_backend_survives_add_and_reset(tmp_path: Path, api: str) -> None:
-    root = create_project("orders", tmp_path / "orders", api=api)
-    runner = CliRunner()
-    for command in (
-        ["add", "api", "auth"],
-        ["add", "api", "ratelimit", "redis"],
-        ["add", "cache", "redis"],
-        ["reset", "platform", "--apply"],
+    for arg in (
+        f"storage {drivers[0]}",
+        f"storage {drivers[1]} --name invoices",
+        "bot --name sales",
+        "bot --name support",
     ):
-        result = runner.invoke(main, [*command, "--path", str(root)])
+        result = runner.invoke(main, ["add", *arg.split(), "--path", str(project)])
         assert result.exit_code == 0, result.output
-    assert not doctor(root)
-    package = root / "src/orders"
-    assert f"papilio_api.{api}" in (package / "bootstrap/api.py").read_text()
-    assert f"papilio_api.{api}" in (package / "platform/api/ratelimit.py").read_text()
-    for module in package.rglob("*.py"):
-        compile(module.read_text(), str(module), "exec")
+    config = (project / "config.yml").read_text()
+    assert config.count("storage:") == 1 and config.count("bot:") == 1
+    assert "invoices:" in config and "default:" in config
+    assert config.count("token:") == 2
+    proc = (project / "shop/boot/Procfile").read_text()
+    for name in ("sales", "support"):
+        assert f"bot_{name}: python -m shop.boot.bot {name}" in proc
+    provider = (project / "shop/platform/storage/provider.py").read_text()
+    assert f'{drivers[1]}(config.invoices, "invoices")' in provider
+    assert not (project / "shop/platform/storage_invoices").exists()

@@ -1,0 +1,43 @@
+{% if variant == "layered" %}
+from collections.abc import AsyncGenerator
+{% endif %}
+from datetime import timedelta
+
+from dishka import Provider, Scope
+from papilio_cache import CacheBackend
+{% if variant == "layered" %}
+from papilio_cache.layered import open_layered_cache
+{% elif variant == "redis" %}
+from papilio_cache.redis import RedisCache
+{% else %}
+from papilio_cache.memory import AsyncMemoryCache
+{% endif %}
+{% if variant != "memory" %}
+from papilio_redis import Client
+{% endif %}
+
+from .config import Config
+
+
+def providers(config: Config) -> tuple[Provider, ...]:
+    provider = Provider(scope=Scope.APP)
+    ttl = timedelta(seconds=config.ttl)
+
+    @provider.provide
+{% if variant == "memory" %}
+    def backend() -> CacheBackend:
+        return AsyncMemoryCache(max_entries=config.max_entries, ttl=ttl)
+{% elif variant == "redis" %}
+    def backend(client: Client[bytes]) -> CacheBackend:
+        return RedisCache(client, namespace=config.namespace, ttl=ttl)
+{% else %}
+    async def backend(client: Client[bytes]) -> AsyncGenerator[CacheBackend, None]:
+        local_ttl = timedelta(seconds=config.local_ttl)
+        async with open_layered_cache(
+            client, namespace=config.namespace, ttl=ttl,
+            local_ttl=local_ttl, max_entries=config.max_entries,
+        ) as cache:
+            yield cache
+{% endif %}
+
+    return (provider,)

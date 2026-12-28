@@ -1,0 +1,8 @@
+from dishka import Provider
+from papilio_security.pwd.dishka import AsyncPasswordsProvider
+
+from .config import Config
+
+
+def providers(config: Config) -> tuple[Provider, ...]:
+    return (AsyncPasswordsProvider(workers=config.workers),)

@@ -1,0 +1,14 @@
+group = "db"
+requires = ["papilio-sqlalchemy[dishka]"]
+
+[variants."sqlalchemy:postgres"]
+requires = ["asyncpg>=0.30,<1"]
+url = "postgresql+asyncpg://localhost:5432/{{ package }}"
+
+[variants."sqlalchemy:sqlite"]
+requires = ["aiosqlite>=0.20,<1"]
+url = "sqlite+aiosqlite:///{{ package }}.db"
+
+[variants."sqlalchemy:mysql"]
+requires = ["asyncmy>=0.2,<1"]
+url = "mysql+asyncmy://localhost:3306/{{ package }}"

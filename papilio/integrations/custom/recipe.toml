@@ -1,0 +1,6 @@
+group = "platform"
+requires = []
+
+[variants."provider"]
+
+[variants."config"]

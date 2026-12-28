@@ -1,0 +1,30 @@
+{% if options.broker != "memory" %}
+from papilio_taskiq.dependencies.dishka import TaskiqProvider, setup_dishka
+from taskiq import AsyncBroker, TaskiqEvents, TaskiqState
+
+from {{ package }}.platform.{{ slot }}.provider import application{% if choice.results %}, backend{% endif %}
+
+from .config import Config
+from .container import container
+from .discovery import sections
+
+
+def worker() -> AsyncBroker:
+    config = Config()
+    modules = sections("{{ discovery.get(slot, slot) }}")
+    app = application(config.{{ slot }}, modules)
+    if not any(modules.values()):
+        raise ValueError("Register a {{ options.type }}Router in apps/<app>/{{ discovery.get(slot, slot) }}/ with @router.task.")
+    broker = app.create_broker()
+{% if choice.results %}
+    broker.with_result_backend(backend(config.{{ slot }}, config.redis))
+{% endif %}
+    resources = container(config, TaskiqProvider())
+    setup_dishka(resources, broker)
+
+    @broker.on_event(TaskiqEvents.WORKER_SHUTDOWN)
+    async def close(state: TaskiqState) -> None:
+        await resources.close()
+
+    return broker
+{% endif %}

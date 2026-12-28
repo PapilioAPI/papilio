@@ -1,0 +1,53 @@
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
+
+from papilio_fastapi import Controller, FastAPI, Router, error_handlers
+from papilio_fastapi.dependencies.dishka import setup_dishka
+from papilio_helpers.discovery import classes, objects
+{% include "integrations/api/imports.jinja" %}
+
+
+def create_app() -> FastAPI:
+    config = Config()
+    resources = container(config)
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
+        try:
+{% if 'db' in slots and slots.db.recipe.folder == 'db/tortoise' %}
+            await resources.get(TortoiseContext)
+{% endif %}
+{% if 'ratelimit' in slots and slots.ratelimit.recipe.variant == 'redis' %}
+            await resources.get(Client[bytes])
+{% endif %}
+            yield
+        finally:
+            await resources.close()
+
+    app = FastAPI(
+        title=config.api.title,
+        version=config.api.version,
+        lifespan=lifespan,
+        exception_handlers=error_handlers(),
+{% if 'auth' in slots %}
+        auth_store=store,
+{% endif %}
+{% if 'ratelimit' in slots or 'cache' in slots %}
+        middleware=[
+{% if 'ratelimit' in slots %}
+            limit(config.api.quota{% if slots.ratelimit.recipe.variant == 'redis' %}, config.redis.client{% endif %}),
+{% endif %}
+{% if 'cache' in slots %}
+            bind_cache(resources),
+{% endif %}
+        ],
+{% endif %}
+    )
+    setup_dishka(resources, app)
+    for modules in sections("{{ discovery.get('api', 'api') }}").values():
+        for module in modules:
+            for controller in classes(module, Controller):
+                app.include_controller(controller)
+            for router in objects(module, Router):
+                app.include_router(router)
+    return app

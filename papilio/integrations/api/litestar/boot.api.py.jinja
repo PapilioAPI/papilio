@@ -1,0 +1,56 @@
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
+
+from litestar.openapi import OpenAPIConfig
+from papilio_helpers.discovery import classes, objects
+from papilio_litestar import Controller, Litestar, Router, error_handlers
+from papilio_litestar.dependencies.dishka import setup_dishka
+{% include "integrations/api/imports.jinja" %}
+
+
+def create_app() -> Litestar:
+    config = Config()
+    resources = container(config)
+
+    @asynccontextmanager
+    async def lifespan(app: Litestar) -> AsyncGenerator[None, None]:
+        try:
+{% if 'db' in slots and slots.db.recipe.folder == 'db/tortoise' %}
+            await resources.get(TortoiseContext)
+{% endif %}
+{% if 'ratelimit' in slots and slots.ratelimit.recipe.variant == 'redis' %}
+            await resources.get(Client[bytes])
+{% endif %}
+            yield
+        finally:
+            await resources.close()
+
+    routes = []
+    for modules in sections("{{ discovery.get('api', 'api') }}").values():
+        for module in modules:
+            for controller in classes(module, Controller):
+{% if 'auth' in slots %}
+                if controller.auth_store is None:
+                    controller.auth_store = store
+{% endif %}
+                routes.append(controller)
+            routes.extend(objects(module, Router))
+    schema = OpenAPIConfig(title=config.api.title, version=config.api.version)
+    app = Litestar(
+        route_handlers=routes,
+        openapi_config=schema,
+        lifespan=[lifespan],
+        exception_handlers=error_handlers(),
+{% if 'ratelimit' in slots or 'cache' in slots %}
+        middleware=[
+{% if 'ratelimit' in slots %}
+            limit(config.api.quota{% if slots.ratelimit.recipe.variant == 'redis' %}, config.redis.client{% endif %}),
+{% endif %}
+{% if 'cache' in slots %}
+            bind_cache(resources),
+{% endif %}
+        ],
+{% endif %}
+    )
+    setup_dishka(resources, app)
+    return app
