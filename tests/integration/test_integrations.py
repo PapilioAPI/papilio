@@ -5,10 +5,13 @@ import pytest
 from packaging.requirements import Requirement
 from typer.testing import CliRunner
 
+from papilio._internal._files import apply
 from papilio.cli import main
 from papilio.integrations._catalog import catalog
 from papilio.integrations._project import plan
 from papilio.integrations._select import select
+from papilio.project._reset import plan_reset
+from papilio.quality._doctor import doctor
 
 
 @pytest.mark.parametrize("key", sorted(catalog()))
@@ -19,7 +22,10 @@ def test_every_recipe_generates_compilable_files(project: Path, key: str) -> Non
         choices.append(select("api:fastapi"))
     if group == "outbox":
         choices.extend([select("db:sqlalchemy:postgres"), select("stream:nats")])
-    files, _ = plan(project, choices, [])
+    files, previous = plan(project, choices, [])
+    apply(project, files, originals=previous, dry_run=False)
+    assert doctor(project) == []
+    assert not plan_reset(project, []).files
     for path, text in files.items():
         if path.suffix == ".py":
             compile(text, str(path), "exec")

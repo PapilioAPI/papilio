@@ -14,6 +14,10 @@ ENTRIES = {
     "copilot": ".github/copilot-instructions.md",
     "cursor": "AGENTS.md",
     "windsurf": "AGENTS.md",
+    "opencode": "AGENTS.md",
+    "cline": "AGENTS.md",
+    "kiro": "AGENTS.md",
+    "aider": "AGENTS.md",
 }
 GUIDES = Path("docs/engineering/papilio/guides")
 TOPICS = ("data.md", "execution.md", "review.md")

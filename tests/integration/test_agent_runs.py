@@ -329,3 +329,30 @@ def test_machine_progress_is_separate_from_final_payload(shop: Path, clients: Pa
         "running",
         "needs-review",
     ]
+
+
+def test_all_profiles_install_workflows_and_export_prompts(shop: Path) -> None:
+    profiles = call("list")
+    args = ["add", "agents", *profiles, "--skills"]
+    result = CLI.invoke(main, args)
+    assert result.exit_code == 0, result.output
+    workflows = call("skills")
+    for folder in (
+        ".agents",
+        ".claude",
+        ".github",
+        ".gemini",
+        ".cursor",
+        ".windsurf",
+        ".opencode",
+        ".cline",
+        ".kiro",
+    ):
+        for name in workflows:
+            path = shop / folder / "skills" / f"papilio-{name}" / "SKILL.md"
+            assert workflows[name] in path.read_text()
+    for client, entry in profiles.items():
+        assert (shop / entry).is_file()
+        exported = call("prompt", "review", "--app", "billing", "--agent", client)
+        assert exported["client"] == client
+        assert exported["scope"] == []
