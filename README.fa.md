@@ -117,10 +117,17 @@ flowchart LR
 ```bash
 papilio add app billing
 papilio list integration
+papilio list stream
+papilio add api search
 papilio add integration aiohttp grpc aiogram --dry-run
 papilio add cache redis
 papilio check --app billing
 ```
+
+با `papilio list stream`، `papilio list bot` و `papilio list es` نام‌های قابل استفاده در
+`add` را ببین. گزینه‌های `dependency` وابستگی‌های پروژه را به‌روز می‌کنند. برای مثال
+`papilio add api search` مدل‌های جست‌وجوی HTTP را اضافه می‌کند. گزینه‌های `recipe`
+فایل‌های لازم پروژه را هم می‌سازند. برای Provider اختصاصی از `papilio list platform` کمک بگیر.
 
 با `papilio list integration` اتصال‌های آماده را ببین. کش اشتراکی، کلاینت Redis
 و تنظیمات را با یک فرمان اضافه می‌کند. پس از تغییر وابستگی‌ها

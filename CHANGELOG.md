@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0
+
+- Add `papilio add api search` and align the stream, bot, es and platform shortcuts in list and add.
+- Share template rendering between new and reset. Stage reset files before replacement and
+  preserve recovery copies if replacement fails.
+- Exercise named bots and mixed local and S3 destinations in generated integration tests.
+
 ## 1.0.0
 
 - Keep process factories, one final config and discovery in bootstrap.

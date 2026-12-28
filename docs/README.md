@@ -929,16 +929,44 @@ storage:
     bucket: example-archive
     options:
       region_name: eu-west-1
+  backup:
+    driver: s3
+    bucket: example-backup
+    options:
+      region_name: us-east-1
 ```
 
 Inject `Annotated[Storage, FromComponent("archive")]` using
 `papilio_files.storage.aio.Storage` and `dishka.FromComponent`. The async
 container owns each opened S3 connection. The app can also open a connection
-from runtime settings using `S3Storage.connect`.
+from runtime settings using `S3Storage.connect`. Each name selects its own
+client. Use separate buckets or roots to isolate files with identical keys.
+To exercise two local roots and two S3 buckets, set `PAPILIO_TEST_S3_URL`
+to a disposable S3 server and supply test credentials through the AWS
+environment. The storage test creates and removes two temporary buckets.
 
 For multiple bots set `PAPILIO_BOT__BOTS__SUPPORT__TOKEN` and
 `PAPILIO_BOT__BOTS__ALERTS__TOKEN`. Each name selects a Dishka component.
 `orders run bot` polls all configured tokens and discovers routers in app bot modules.
+Handlers share one dispatcher. To limit a handler to one bot, use aiogram's
+native filter with the receiving bot's numeric ID. For example, in an app's
+`bot.py` module:
+
+```python
+from aiogram import Bot, F, Router
+from aiogram.filters import MagicData
+from aiogram.types import Message
+
+router = Router()
+
+
+@router.message(MagicData(F.bot.id == 123456))
+async def support(message: Message, bot: Bot) -> None:
+    await bot.send_message(message.chat.id, "Support received your message")
+```
+
+For outbound requests outside a handler, inject
+`Annotated[Bot, FromComponent("support")]` or the corresponding alerts client.
 
 `orders config validate` loads settings. `orders config show db` lists field names
 without values. `orders inspect routes` lists route modules. `orders doctor`

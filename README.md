@@ -117,10 +117,18 @@ tests have their own directories. [Project layouts](docs/README.md#select-a-layo
 ```bash
 papilio add app billing
 papilio list integration
+papilio list stream
+papilio add api search
 papilio add integration aiohttp grpc aiogram --dry-run
 papilio add cache redis
 papilio check --app billing
 ```
+
+Use `papilio list stream`, `papilio list bot` and `papilio list es` to see the
+short names accepted by `add`. A `dependency` updates the package requirements.
+For example, `papilio add api search` installs the HTTP search models.
+A `recipe` also generates project files. Use `papilio list platform` for the
+custom provider command.
 
 Use `papilio list integration` to find adapters. The shared cache recipe
 adds the Redis client and configuration in the same step. Reinstall with
