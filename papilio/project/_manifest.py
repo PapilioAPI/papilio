@@ -1,7 +1,8 @@
 from collections.abc import Mapping, MutableSequence, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import cast
+from tomllib import load
+from typing import TypeGuard, cast
 
 import tomlkit
 from packaging.requirements import Requirement
@@ -13,8 +14,8 @@ from papilio.integrations._selection import read_selection
 from papilio.project._layout import Layout
 
 
-def _get(mapping: Mapping[str, object], key: str) -> object:
-    return mapping.get(key)
+def _is_table(value: object) -> TypeGuard[Mapping[str, object]]:
+    return isinstance(value, Mapping)
 
 
 def _dependencies(project: Table) -> MutableSequence[str]:
@@ -52,12 +53,12 @@ def _add_requirement(
     dependencies.append(text)
 
 
-def project_settings(document: tomlkit.TOMLDocument) -> tuple[str, Mapping[str, object]]:
-    tool = _get(document, "tool")
-    config = _get(tool, "papilio") if isinstance(tool, Table) else None
-    if not isinstance(config, Table):
+def project_settings(document: Mapping[str, object]) -> tuple[str, Mapping[str, object]]:
+    tool = document.get("tool")
+    config = tool.get("papilio") if _is_table(tool) else None
+    if not _is_table(config):
         raise ValueError("Expected the generated [tool.papilio] table in pyproject.toml.")
-    package = _get(config, "package")
+    package = config.get("package")
     if not isinstance(package, str) or not package.isidentifier():
         raise ValueError("Expected the generated [tool.papilio] package setting in pyproject.toml.")
     return package, config
@@ -72,16 +73,20 @@ class Starter:
     integrations: tuple[str, ...] = ()
 
 
+def read_manifest(root: Path) -> Mapping[str, object]:
+    """Only edits need tomlkit to preserve comments and formatting."""
+    with (root / "pyproject.toml").open("rb") as stream:
+        return load(stream)
+
+
 def read_starter(root: Path) -> Starter:
-    manifest = root / "pyproject.toml"
-    source_text = manifest.read_text(encoding="utf-8")
-    document = tomlkit.parse(source_text)
+    document = read_manifest(root)
     package, settings = project_settings(document)
     value = settings.get("layout")
     if not isinstance(value, str) or value not in tuple(Layout):
         raise ValueError("tool.papilio.layout must be modular, layered or mvc.")
-    project = _get(document, "project")
-    name = _get(project, "name") if isinstance(project, Table) else None
+    project = document.get("project")
+    name = project.get("name") if _is_table(project) else None
     if not isinstance(name, str) or not name:
         raise ValueError("Expected project.name in pyproject.toml.")
     layout = Layout(value)
@@ -94,7 +99,7 @@ def read_starter(root: Path) -> Starter:
 
 
 def add_dependencies(document: tomlkit.TOMLDocument, entries: Sequence[Capability]) -> None:
-    project = _get(document, "project")
+    project = document["project"] if "project" in document else None
     if not isinstance(project, Table):
         raise ValueError("Expected a [project] table in pyproject.toml.")
 

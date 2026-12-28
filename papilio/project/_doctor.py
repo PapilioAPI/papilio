@@ -3,8 +3,6 @@ from math import isfinite
 from pathlib import Path
 from typing import cast
 
-import tomlkit
-
 from papilio.integrations._defaults import EXTENSIONS, integration_name
 from papilio.integrations._patch import bootstrap_files
 from papilio.integrations._selection import read_selection
@@ -12,7 +10,7 @@ from papilio.integrations.tasks._brokers import RESULT_TTL, broker_for
 from papilio.integrations.tasks._runtime import has_legacy_worker
 
 from ._config import read_yaml
-from ._manifest import project_settings
+from ._manifest import project_settings, read_manifest
 
 
 def _check_cache(value: object, redis: object, integrations: Path) -> list[str]:
@@ -161,8 +159,7 @@ def _check_limits(quota: object, redis: object, integrations: Path) -> list[str]
 
 
 def doctor(root: Path) -> list[str]:
-    manifest = (root / "pyproject.toml").read_text(encoding="utf-8")
-    document = tomlkit.parse(manifest)
+    document = read_manifest(root)
     package, settings = project_settings(document)
     selected = read_selection(settings)
     base = root / "src" / package

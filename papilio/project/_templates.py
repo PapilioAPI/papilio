@@ -1,5 +1,6 @@
 """Render the same starter sources for project creation and platform reset."""
 
+from collections.abc import Sequence
 from importlib.resources import files
 from importlib.resources.abc import Traversable
 from pathlib import Path
@@ -41,12 +42,22 @@ def project_files(target: Path, starter: Starter) -> dict[Path, str]:
     return changes
 
 
-def platform_files(starter: Starter) -> dict[Path, str]:
+def platform_files(starter: Starter, selected: Sequence[Path]) -> dict[Path, str]:
     # Only framework-owned directories can be restored. Application code is excluded.
     values = _values(starter)
     source = files("papilio").joinpath("_templates", "modular", "project")
+    folders = ("platform", "bootstrap", "cli")
     changes: dict[Path, str] = {}
-    for folder in ("platform", "bootstrap", "cli"):
+    if selected:
+        for path in selected:
+            if not path.parts or path.parts[0] not in folders or ".." in path.parts:
+                continue
+            item = source.joinpath(*path.parts[:-1], path.name + ".tmpl")
+            if item.is_file():
+                changes[path] = _render_file(item, path, values)
+        return changes
+
+    for folder in folders:
         directory = source.joinpath(folder)
         prefix = Path(folder)
         changes |= _render(directory, prefix, values)
@@ -64,9 +75,12 @@ def _render(source: Traversable, target: Path, values: dict[str, str]) -> dict[P
             output.update(children)
             continue
         destination = target / (f".{name}" if name in {"gitignore", "dockerignore"} else name)
-        if destination.parts[-2:] == ("bootstrap", "api.py") and values["api"] == "litestar":
-            output[destination] = template("litestar/api").substitute(values)
-        else:
-            text = resource.read_text(encoding="utf-8")
-            output[destination] = Template(text).substitute(values)
+        output[destination] = _render_file(resource, destination, values)
     return output
+
+
+def _render_file(resource: Traversable, path: Path, values: dict[str, str]) -> str:
+    if path.parts[-2:] == ("bootstrap", "api.py") and values["api"] == "litestar":
+        return template("litestar/api").substitute(values)
+    text = resource.read_text(encoding="utf-8")
+    return Template(text).substitute(values)

@@ -16,16 +16,15 @@ def plan_reset(root: Path, selected: Sequence[Path]) -> dict[Path, str]:
     base = root / "src" / starter.package
     if not (base / "bootstrap/discovery.py").is_file():
         raise ValueError("Compare bootstrap/discovery.py with a fresh project before resetting.")
-    templates = platform_files(starter)
+    templates = platform_files(starter, selected)
     unknown = [str(path) for path in selected if path not in templates]
     if unknown:
         raise ValueError(f"No starter platform template for {', '.join(unknown)}.")
 
     changes: dict[Path, str] = {}
-    for relative in selected or templates:
+    for relative, expected in templates.items():
         path = base / relative
         check_path(root, path)
-        expected = templates[relative]
         if not path.exists() or path.read_bytes() != expected.encode():
             changes[path] = expected
     return changes
