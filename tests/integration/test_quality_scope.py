@@ -1,42 +1,54 @@
+import sys
 from pathlib import Path
 
 import pytest
 from typer.testing import CliRunner
 
-from papilio.apps._create import plan_app
-from papilio.apps._files import write_new_files
 from papilio.cli import main
-from papilio.cli.quality import check_paths
-from papilio.project._create import create_project
-from papilio.project._layout import Layout
+from papilio.quality._checks import run_checks
+from papilio.quality._paths import check_paths
+
+
+def test_scopes_apply_the_apps_and_layer_intersection(project: Path) -> None:
+    for app in ("billing", "inventory"):
+        args = ["add", "app", app, "--with", "api/schemas,services", "--path", str(project)]
+        result = CliRunner().invoke(main, args)
+        assert result.exit_code == 0, result.output
+    scope = check_paths(project, ["billing", "inventory", "billing"], ["api", "api"])
+    base = Path("shop/apps")
+    assert scope == [base / "billing/api", base / "inventory/api"]
+    assert check_paths(project, [], []) == []
+    assert check_paths(project, [], ["api"]) == scope
+    assert check_paths(project, ["billing"], ["api/schemas", "providers"]) == [
+        base / "billing/api/schemas",
+        base / "billing/providers.py",
+    ]
 
 
 @pytest.mark.parametrize(
-    ("layout", "layer", "paths"),
-    [
-        (Layout.MODULAR, "api", ("billing/api", "inventory/api")),
-        (Layout.LAYERED, "api", ("api/billing.py", "api/inventory.py")),
-        (Layout.MVC, "controllers", ("controllers/billing.py", "controllers/inventory.py")),
-    ],
+    "args", [["--app", "missing"], ["--layer", "missing"], ["--layer", "../other"]]
 )
-def test_scopes_apply_the_apps_and_layer_intersection(
-    tmp_path: Path, layout: Layout, layer: str, paths: tuple[str, str]
-) -> None:
-    root = create_project("shop", tmp_path / "shop", layout)
-    write_new_files(plan_app(root, "billing"))
-    write_new_files(plan_app(root, "inventory"))
-    scope = check_paths(root, ["billing", "inventory", "billing"], [layer])
-    base = Path("src/shop/apps")
-
-    assert scope == [base / path for path in paths]
-    assert check_paths(root, [], []) == []
-    if layout is not Layout.MODULAR:
-        assert check_paths(root, [], [layer]) == [base / layer]
-
-
-def test_unknown_scope_errors_instead_of_checking_the_whole_project(tmp_path: Path) -> None:
-    root = create_project("shop", tmp_path / "shop", Layout.LAYERED)
-    result = CliRunner().invoke(main, ["check", "--path", str(root), "--app", "missing"])
-
+def test_unknown_scope_never_runs_whole_project(project: Path, args: list[str]) -> None:
+    result = CliRunner().invoke(main, ["check", "--path", str(project), *args, "--fix"])
     assert result.exit_code == 1
-    assert "missing" in result.output
+    assert args[-1] in result.output
+
+
+def test_refuse_linked_layer(project: Path, tmp_path: Path) -> None:
+    app = project / "shop/apps/billing"
+    app.mkdir()
+    (app / "__init__.py").touch()
+    (app / "services").symlink_to(tmp_path, target_is_directory=True)
+    with pytest.raises(ValueError, match="symbolic link"):
+        check_paths(project, ["billing"], ["services"])
+
+
+def test_native_failures_are_kept_when_later_checks_pass(project: Path) -> None:
+    script = project / "status.py"
+    script.write_text(
+        "import sys\nfrom pathlib import Path\nPath(sys.argv[1]).touch()\n"
+        "sys.exit(int(sys.argv[1]))"
+    )
+    steps = [[sys.executable, "status.py", code] for code in ("3", "0")]
+    assert run_checks(project, steps) == 3
+    assert (project / "0").is_file()

@@ -2,13 +2,13 @@ from pathlib import Path
 
 import pytest
 
-from papilio.cli.quality import CheckTool, check_commands
+from papilio.quality._checks import CheckTool, check_commands
 
 
 def test_commands_pass_the_same_scope_to_each_native_tool() -> None:
     root = Path("/project")
     python = root / ".venv/bin/python"
-    paths = [Path("src/shop/apps/api/billing.py"), Path("src/shop/apps/api/users.py")]
+    paths = [Path("shop/apps/billing/api"), Path("shop/apps/users/api")]
 
     commands = check_commands(root, python, paths, CheckTool.ALL)
 

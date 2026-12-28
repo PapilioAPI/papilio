@@ -10,6 +10,7 @@ from .apps.cli import app, feature
 from .install.cli import install
 from .integrations.cli import listing, register
 from .project.cli import new
+from .quality.cli import check
 from .tools.cli import add_tool, tool
 from .update.cli import update
 
@@ -18,6 +19,7 @@ add = typer.Typer(no_args_is_help=True, help="Extend an existing project.")
 main.command()(new)
 main.command()(install)
 main.command()(update)
+main.command()(check)
 main.command("list")(listing)
 main.add_typer(agent, name="agent")
 main.command(
