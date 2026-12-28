@@ -15,7 +15,7 @@ from {{ package }}.platform.{{ key }}.provider import providers as {{ key }}_pro
 {% endif %}
 
 from .config import Config
-from .discovery import providers{% if sections %}, sections{% endif %}
+from .discovery import providers{{ ", sections" if sections else "" }}
 
 
 def container(config: Config, *extra: Provider) -> AsyncContainer:

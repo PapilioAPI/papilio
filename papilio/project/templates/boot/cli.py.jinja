@@ -38,7 +38,7 @@ def main() -> None:
 
 {% if processes %}
 
-def run(processes: list[str] = typer.Argument(...)) -> None:
+def run(processes: list[str]) -> None:
     """Start selected processes from the installed Procfile."""
     from os import environ, execve, pathsep
     from pathlib import Path
@@ -51,5 +51,7 @@ def run(processes: list[str] = typer.Argument(...)) -> None:
         raise typer.BadParameter("Choose from " + ", ".join(sorted(available)))
     executable_path = Path(executable).with_name("honcho")
     path = f"{executable_path.parent}{pathsep}{environ.get('PATH', '')}"
-    execve(executable_path, ["honcho", "start", "-f", str(procfile), *processes], dict(environ, PATH=path))
+    command = ["honcho", "start", "-f", str(procfile), *processes]
+    env = dict(environ, PATH=path)
+    execve(executable_path, command, env)
 {% endif %}
