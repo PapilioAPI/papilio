@@ -1,8 +1,10 @@
 from secrets import token_urlsafe
 
 import pytest
-from aiogram import Bot
+from aiogram import Bot, F, Router
 from aiogram.client.session.aiohttp import AiohttpSession
+from aiogram.filters import MagicData
+from aiogram.types import Message
 from pydantic import AnyHttpUrl, SecretStr, ValidationError
 
 from $package.bootstrap import bot as bot_runtime
@@ -75,14 +77,46 @@ async def test_polling_requires_an_explicit_token(monkeypatch: pytest.MonkeyPatc
 async def test_named_bots_are_independent() -> None:
     options = AiogramConfig.model_validate(
         {
+            "token": f"4:{token_urlsafe()}",
             "bots": {
                 "first": {"token": f"5:{token_urlsafe()}"},
                 "second": {"token": f"6:{token_urlsafe()}", "platform": "bale"},
-            }
+            },
         }
     )
     async with command_scope(Config(bot=options)) as scope:
+        default = await scope.get(Bot)
         first = await scope.get(Bot, component="first")
         second = await scope.get(Bot, component="second")
-        assert (first.id, second.id) == (5, 6)
+        assert (default.id, first.id, second.id) == (4, 5, 6)
         assert first.session is not second.session
+        assert isinstance(first.session, AiohttpSession)
+        assert isinstance(second.session, AiohttpSession)
+        left = await first.session.create_session()
+        right = await second.session.create_session()
+        await first.session.close()
+        assert left.closed and not right.closed
+    assert right.closed
+
+
+@pytest.mark.anyio
+async def test_bot_filters_receive_the_current_telegram_client() -> None:
+    dispatcher = build_dispatcher()
+    router = Router()
+
+    @router.message(MagicData(F.bot.id == 7))
+    async def support(message: Message, bot: Bot) -> str:
+        return f"support:{bot.id}"
+
+    @router.message(MagicData(F.bot.id == 8))
+    async def alerts(message: Message, bot: Bot) -> str:
+        return f"alerts:{bot.id}"
+
+    dispatcher.include_router(router)
+    update = {
+        "update_id": 1,
+        "message": {"message_id": 2, "date": 1700000000, "chat": {"id": 3, "type": "private"}},
+    }
+    async with Bot(f"7:{token_urlsafe()}") as first, Bot(f"8:{token_urlsafe()}") as second:
+        assert await dispatcher.feed_raw_update(first, update) == "support:7"
+        assert await dispatcher.feed_raw_update(second, update) == "alerts:8"

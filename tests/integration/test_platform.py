@@ -6,7 +6,7 @@ from typer.testing import CliRunner
 
 from papilio.cli import main
 from papilio.project._create import create_project
-from papilio.project._manifest import doctor
+from papilio.project._doctor import doctor
 
 
 @pytest.fixture
@@ -45,11 +45,20 @@ def test_conflicting_platform_is_rejected(project: Path, name: str) -> None:
     assert manifest.read_bytes() == before
 
 
-def test_storage_backends_share_one_config(project: Path) -> None:
+@pytest.mark.parametrize("drivers", [("local", "s3"), ("s3", "local")])
+def test_storage_backends_share_one_config(project: Path, drivers: tuple[str, str]) -> None:
     runner = CliRunner()
-    for driver in ("local", "s3", "local"):
+    config = project / "config.yml"
+    for index, driver in enumerate((*drivers, drivers[0])):
         result = runner.invoke(main, ["add", "storage", driver, "--path", str(project)])
         assert result.exit_code == 0, result.output
+        if index == 0:
+            config.write_text(
+                config.read_text().replace(
+                    "storage: {}", "storage:\n  public: {driver: local, root: /data}"
+                )
+            )
+        assert "public: {driver: local, root: /data}" in config.read_text()
     manifest = loads((project / "pyproject.toml").read_text())
     assert manifest["tool"]["papilio"]["integrations"] == ["storage"]
     packages = manifest["project"]["dependencies"]
