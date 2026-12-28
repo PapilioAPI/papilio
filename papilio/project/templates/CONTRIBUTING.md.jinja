@@ -2,3 +2,8 @@
 
 Run checks from the project root. Keep tests for pure operations under
 `tests/unit` and tests that touch external systems under `tests/integration`.
+
+Install the development tools with `papilio install --group dev`.
+Run `papilio doctor` for offline diagnostics and `papilio check` for Ruff
+and Pyright. Use `papilio check --app billing` to target the billing app
+if it exists. Run `python -m pytest` in the project environment.
