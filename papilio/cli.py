@@ -10,7 +10,7 @@ from .apps.cli import app, feature
 from .install.cli import install
 from .integrations.cli import listing, register
 from .project.cli import new, reset
-from .quality.cli import check
+from .quality.cli import check, doctor
 from .tools.cli import add_tool, tool
 from .update.cli import update
 
@@ -20,6 +20,7 @@ main.command()(new)
 main.command()(install)
 main.command()(update)
 main.command()(check)
+main.command()(doctor)
 main.command()(reset)
 main.command("list")(listing)
 main.add_typer(agent, name="agent")

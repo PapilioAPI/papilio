@@ -34,3 +34,27 @@ def check(
         raise report(exc) from exc
     if status:
         raise typer.Exit(status)
+
+
+def doctor(
+    path: Path = Path("."),
+    json: Annotated[bool, typer.Option("--json")] = False,
+) -> None:
+    """Inspect project files and settings without starting the application."""
+    from ._doctor import doctor as inspect_project
+
+    root = path.absolute()
+    terminal = Terminal()
+    try:
+        issues = inspect_project(root)
+    except (ValueError, KeyError, OSError) as exc:
+        issues = [str(exc)]
+    if json:
+        terminal.json({"ok": not issues, "issues": issues})
+    elif issues:
+        for issue in issues:
+            terminal.message(issue, tone="error")
+    else:
+        terminal.message("Project configuration is valid.", tone="success")
+    if issues:
+        raise typer.Exit(1)
