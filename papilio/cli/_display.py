@@ -1,6 +1,8 @@
 from collections.abc import Callable, Generator
 from contextlib import contextmanager
+from typing import Never
 
+import typer
 from papilio_cli import Terminal
 from papilio_cli.interaction import progress
 
@@ -20,3 +22,9 @@ def installation(
                 terminal.message(message)
 
         yield advance
+
+
+def failed(error: Exception) -> Never:
+    text = str(error)
+    Terminal().message(text, tone="error")
+    raise typer.Exit(1) from error

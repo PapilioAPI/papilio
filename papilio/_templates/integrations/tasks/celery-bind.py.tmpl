@@ -1,0 +1,5 @@
+from .celery_runtime import create_runtime
+
+celery = celery_setup.provider(config.celery, tuple(sections["celery"]))
+celery.provide(create_runtime)
+bind(config.celery, celery)

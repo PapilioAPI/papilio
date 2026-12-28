@@ -48,7 +48,7 @@ def test_add_tools_installs_only_on_apply(tmp_path: Path, monkeypatch: MonkeyPat
         advance("Installing tool packages")
         return "Installer notice [literal]"
 
-    monkeypatch.setattr(import_module("papilio.cli.main"), "install_tools", install)
+    monkeypatch.setattr(import_module("papilio.cli._add"), "install_tools", install)
 
     preview = cli.invoke(main, [*command, "--dry-run"], terminal_width=160)
     assert preview.exit_code == 0, preview.output
@@ -62,7 +62,7 @@ def test_add_tools_installs_only_on_apply(tmp_path: Path, monkeypatch: MonkeyPat
         raise CalledProcessError(1, ["pip", "install"], stderr="Unable to resolve [package].")
 
     with monkeypatch.context() as patch:
-        patch.setattr(import_module("papilio.cli.main"), "install_tools", failed_install)
+        patch.setattr(import_module("papilio.cli._add"), "install_tools", failed_install)
         failed = cli.invoke(main, command, terminal_width=160)
         assert failed.exit_code == 1
         assert "Unable to resolve [package]." in failed.stderr

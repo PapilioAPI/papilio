@@ -7,7 +7,7 @@ from typer.testing import CliRunner
 from papilio.cli import main
 from papilio.integrations.tasks._brokers import BROKERS, Broker
 from papilio.project._create import create_project
-from papilio.project._manifest import doctor
+from papilio.project._doctor import doctor
 
 
 @pytest.mark.parametrize(

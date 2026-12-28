@@ -1,7 +1,8 @@
 import pytest
 from packaging.requirements import Requirement
 
-from papilio.integrations._catalog import capabilities, select
+from papilio.catalog._registry import capabilities
+from papilio.catalog._select import select
 
 
 def test_tools_distinguish_base_and_extras() -> None:
@@ -41,3 +42,16 @@ def test_backend_listing_matches_generated_wiring(group: str, backend: str) -> N
     assert all(entry.mode == "recipe" for entry in choices)
     assert any(entry.integration == group for entry in choices)
     assert any(entry.integration == "redis" for entry in choices) == (backend != "memory")
+
+
+@pytest.mark.parametrize("group", ["stream", "bot", "es"])
+def test_short_names_select_the_listed_integration(group: str) -> None:
+    for option in capabilities(group):
+        (selected,) = select(group, [option.name])
+        assert selected.integration == option.integration
+        assert selected.requirement == option.requirement
+
+
+def test_catalog_options_are_unique_within_their_group() -> None:
+    entries = capabilities()
+    assert len({(entry.group, entry.name) for entry in entries}) == len(entries)

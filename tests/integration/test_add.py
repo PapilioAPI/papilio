@@ -281,3 +281,28 @@ def test_app_and_integrations_preserve_custom_discovery(project: Path) -> None:
         result = runner.invoke(main, [*args, "--path", str(project)])
         assert result.exit_code == 0, result.output
         assert discovery.read_text() == source
+
+
+@pytest.mark.parametrize(
+    ("group", "option"),
+    [("stream", "nats"), ("bot", "aiogram"), ("es", "elasticsearch"), ("platform", "NAME")],
+)
+def test_list_explains_short_commands(group: str, option: str) -> None:
+    result = CliRunner().invoke(main, ["list", group], terminal_width=160)
+    assert result.exit_code == 0, result.output
+    assert option in result.output
+
+
+def test_api_search_adds_only_the_http_extra(project: Path) -> None:
+    manifest = project / "pyproject.toml"
+    before = {path: path.read_bytes() for path in project.rglob("*") if path.is_file()}
+    result = CliRunner().invoke(main, ["add", "api", "search", "--path", str(project)])
+    assert result.exit_code == 0, result.output
+    after = {path: path.read_bytes() for path in project.rglob("*") if path.is_file()}
+    assert after.pop(manifest) != before.pop(manifest)
+    assert after == before
+    dependencies = loads(manifest.read_text())["project"]["dependencies"]
+    requirements = [Requirement(value) for value in dependencies]
+    api = [item for item in requirements if item.name == "papilio-api"]
+    assert len(api) == 1
+    assert api[0].extras == {"fastapi-dishka", "search"}

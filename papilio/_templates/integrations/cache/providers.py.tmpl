@@ -3,11 +3,10 @@ from contextlib import asynccontextmanager
 from datetime import timedelta
 
 from dishka import AsyncContainer, Provider
-from papilio_cache import CacheBackend, cache
+${litestar}from papilio_cache import CacheBackend, cache
 from papilio_cache.dishka import CacheProvider
 from papilio_cache.memory import AsyncMemoryCache
-from starlette.types import ASGIApp, Receive, Scope, Send
-
+$starlette
 from .config import CacheConfig as CacheConfig
 
 

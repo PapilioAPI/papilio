@@ -6,12 +6,13 @@ from packaging.requirements import Requirement
 from typer.testing import CliRunner
 
 from papilio._internal._changes import apply_changes
+from papilio.catalog._select import select
 from papilio.cli import main
-from papilio.integrations._catalog import select
 from papilio.integrations.tasks._brokers import BROKERS
+from papilio.project._add import plan_add
 from papilio.project._create import create_project
+from papilio.project._doctor import doctor
 from papilio.project._layout import Layout
-from papilio.project._manifest import doctor, plan_add
 
 
 def snapshot(root: Path) -> dict[Path, bytes]:
@@ -107,6 +108,11 @@ def test_each_task_broker_builds_native_modules(tmp_path: Path, key: str) -> Non
     adapter = base / "platform" / broker.instance / "providers.py"
     source = adapter.read_text()
     assert broker.module in source
+    if key == "celery-sqs":
+        assert "SQSBroker" not in source
+        assert "SQSQueue" not in source
+    if key in {"taskiq-sqs", "taskiq-aio-sqs"}:
+        assert "import SQSBroker, SQSQueue" in source
     section = broker.instance
     assert list((base / "apps").iterdir()) == [base / "apps/__init__.py"]
     wiring = (base / "bootstrap/container.py").read_text()

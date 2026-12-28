@@ -41,59 +41,35 @@ def check_paths(root: Path, apps: Sequence[str], layers: Sequence[str]) -> list[
     unique = dict.fromkeys(app_names(app)[1] for app in apps)
     modules = tuple(unique)
     sections = _layer_names(layers)
-    targets: list[Path]
-
+    # Modular projects put apps first. Other layouts put layers first.
     if starter.layout is Layout.MODULAR:
-        # Without --app, scan the requested section across all sibling apps.
-        parents = (
-            [package / name for name in modules]
-            if modules
-            else sorted(
-                path
-                for path in package.iterdir()
-                if path.is_dir() and (path / "__init__.py").is_file()
-            )
-        )
-        for parent in parents:
-            if not (parent / "__init__.py").is_file():
-                raise ValueError(f"Unknown app: {parent.name}.")
-        if not sections:
-            return [parent.relative_to(root) for parent in parents]
-        targets = _scoped_layers(parents, sections)
+        parents = _packages(package, modules, "app")
+        targets = _matches(parents, sections, "Layer", "apps")
     else:
-        parents = (
-            [package / name for name in sections]
-            if sections
-            else sorted(
-                path
-                for path in package.iterdir()
-                if path.is_dir() and (path / "__init__.py").is_file()
-            )
-        )
-        for parent in parents:
-            if not (parent / "__init__.py").is_file():
-                raise ValueError(f"Unknown layer: {parent.name}.")
-        if not modules:
-            targets = parents
-        else:
-            targets = []
-            for module in modules:
-                matches = [
-                    path for parent in parents if (path := _named_path(parent, module)) is not None
-                ]
-                if not matches:
-                    raise ValueError(f"App {module!r} has no files in the selected layers.")
-                targets.extend(matches)
-    unique_targets = dict.fromkeys(target.relative_to(root) for target in targets)
-    return list(unique_targets)
+        parents = _packages(package, sections, "layer")
+        targets = _matches(parents, modules, "App", "layers")
+    unique_paths = dict.fromkeys(target.relative_to(root) for target in targets)
+    return list(unique_paths)
 
 
-def _scoped_layers(parents: Sequence[Path], sections: Sequence[str]) -> list[Path]:
+def _packages(package: Path, names: Sequence[str], kind: str) -> list[Path]:
+    if not names:
+        return sorted(path for path in package.iterdir() if (path / "__init__.py").is_file())
+    parents = [package / name for name in names]
+    for parent in parents:
+        if not (parent / "__init__.py").is_file():
+            raise ValueError(f"Unknown {kind}: {parent.name}.")
+    return parents
+
+
+def _matches(parents: list[Path], names: Sequence[str], kind: str, scope: str) -> list[Path]:
+    if not names:
+        return parents
     targets: list[Path] = []
-    for section in sections:
-        matches = [path for parent in parents if (path := _named_path(parent, section)) is not None]
+    for name in names:
+        matches = [path for parent in parents if (path := _named_path(parent, name)) is not None]
         if not matches:
-            raise ValueError(f"Layer {section!r} has no files in the selected apps.")
+            raise ValueError(f"{kind} {name!r} has no files in the selected {scope}.")
         targets.extend(matches)
     return targets
 

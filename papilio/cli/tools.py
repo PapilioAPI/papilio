@@ -96,3 +96,10 @@ def run_tool(root: Path, tool: DevelopmentTool, args: Sequence[str]) -> int:
     env = {**environ, "GRAPHIFY_NO_AUTO_REFRESH": "1"} if tool is DevelopmentTool.GRAPHIFY else None
     code = run([str(executable), *args], cwd=root, env=env, check=False).returncode
     return code if code >= 0 else 128 - code
+
+
+def save_tool_groups(manifest: Path, original: str, updated: str) -> None:
+    if manifest.read_text(encoding="utf-8") != original:
+        raise ValueError("pyproject.toml changed during tool installation. Run the command again.")
+    if updated != original:
+        manifest.write_text(updated, encoding="utf-8")
