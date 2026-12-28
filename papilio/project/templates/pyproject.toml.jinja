@@ -30,3 +30,22 @@ library = {{ "true" if library else "false" }}
 
 [tool.papilio.apps]
 default = ["domain", "contracts", "services"]
+
+[dependency-groups]
+test = ["httpx>=0.28,<1", "pytest>=9,<10"]
+dev = [{ include-group = "test" }, "ruff>=0.15,<1", "pyright>=1.1.390,<2"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests/unit", "tests/integration"{% if not library %}, "tests/runtime"{% endif %}]
+addopts = "--import-mode=importlib --strict-markers"
+
+[tool.ruff]
+line-length = 100
+extend-exclude = [".papilio"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+
+[tool.pyright]
+include = ["{{ package }}", "tests"]
+typeCheckingMode = "standard"

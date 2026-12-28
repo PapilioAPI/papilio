@@ -5,6 +5,7 @@ from pathlib import Path
 from tomllib import loads
 
 import pytest
+from packaging.requirements import Requirement
 from typer.testing import CliRunner
 
 from papilio.cli import main
@@ -42,12 +43,11 @@ def test_preview_is_offline_and_uses_project_manager(
 def test_pip_creates_local_env_and_reuses_it(project: Path) -> None:
     manifest = project / "pyproject.toml"
     with manifest.open("a") as out:
-        out.write(
-            '\n[dependency-groups]\ndev=["pytest"]\n[project.optional-dependencies]\nnet=["httpx"]\n'
-        )
+        out.write('\n[project.optional-dependencies]\nnet=["httpx"]\n')
     steps = resolve(project, groups=("dev",), extras=("net",), python="python3.13").commands
     assert steps[0] == ("python3.13", "-m", "venv", ".venv")
-    assert steps[1][1:] == ("-m", "pip", "install", "--no-input", "-e", ".[net]", "pytest")
+    assert steps[1][1:7] == ("-m", "pip", "install", "--no-input", "-e", ".[net]")
+    assert [Requirement(req).name for req in steps[1][7:]] == ["httpx", "pytest", "ruff", "pyright"]
     interpreter = Path(steps[1][0])
     interpreter.parent.mkdir(parents=True)
     interpreter.touch()
@@ -198,16 +198,16 @@ def test_mismatched_manager_or_linked_lock_is_rejected(project: Path) -> None:
 
 
 def test_pip_group_includes_resolve_without_disclosing_urls(project: Path) -> None:
-    with (project / "pyproject.toml").open("a") as out:
-        out.write("""
-[dependency-groups]
+    path = project / "pyproject.toml"
+    groups = """
 core = ['httpx; python_version >= "3.11"']
-dev = [{include-group = "core"}, "sdk @ https://alice:private@example.net/test.whl"]
+sdk = [{include-group = "core"}, "sdk @ https://alice:private@example.net/test.whl"]
 cycle = [{include-group = "cycle"}]
-""")
+"""
+    path.write_text(path.read_text().replace("[dependency-groups]", "[dependency-groups]" + groups))
     cli = CliRunner()
     command = ["install", "--dry-run", "--json", "--path", str(project), "--group"]
-    result = cli.invoke(main, [*command, "dev"])
+    result = cli.invoke(main, [*command, "sdk"])
     assert result.exit_code == 0, result.output
     assert json.loads(result.stdout)["commands"][-1][-2:] == [
         'httpx; python_version >= "3.11"',
