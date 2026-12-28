@@ -31,12 +31,15 @@ def managed(files: Files, options: Any) -> Files:
 
 def history(text: str) -> dict[str, Any]:
     data = json.loads(text)
-    if data["schema"] != 1:
-        raise ValueError("Unsupported template history format.")
-    for path, item in data["files"].items():
-        content = item["base"].encode()
-        if sha256(content).hexdigest() != item["sha256"]:
-            raise ValueError(f"Damaged template history for {path}.")
+    try:
+        if data["schema"] != 1:
+            raise ValueError("Unsupported template history format.")
+        for path, item in data["files"].items():
+            content = item["base"].encode()
+            if sha256(content).hexdigest() != item["sha256"]:
+                raise ValueError(f"Damaged template history for {path}.")
+    except (AttributeError, TypeError, KeyError) as exc:
+        raise ValueError("Invalid template history.") from exc
     return data["files"]
 
 

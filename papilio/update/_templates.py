@@ -5,12 +5,9 @@ from tomllib import loads
 
 from merge3 import Merge3
 
-from ..install.managers import Manager
 from ..integrations._project import MANIFEST, project_options
-from ..integrations._render import render
-from ..integrations._select import combine
 from ..project._history import HISTORY, history, managed, snapshot
-from ..project._new import project_files
+from ..project._runtime import runtime
 from ._plan import Plan
 
 
@@ -34,16 +31,8 @@ def merge(base: str, local: str, proposed: str) -> str | None:
 def templates(plan: Plan, *, adopt: bool) -> None:
     doc = loads(plan.inputs[MANIFEST])
     options, choices = project_options(doc)
-    if options["library"]:
-        raise ValueError("A library has no runtime templates.")
-    package = options["package"]
-    manager = Manager(options["manager"])
-    desired = project_files(package, manager, library=False)
-    slots = combine(choices, [])
-    discovery = options.get("discovery", {})
-    runtime = render(package, slots, discovery)
-    desired.update(runtime.files)
-    desired = managed(desired, options)
+    output = runtime(options, choices)
+    desired = managed(output.files, options)
     record = plan.root / HISTORY
     if record.is_symlink() or record.parent.is_symlink():
         raise ValueError("Refusing linked template history.")

@@ -63,3 +63,50 @@ def new(
         show(root, planned, dry_run=dry_run, json=json)
     except (ValueError, OSError) as exc:
         raise report(exc) from exc
+
+
+def reset(
+    target: Annotated[str, typer.Argument(help="Component to restore (platform).")],
+    path: Path = Path("."),
+    files: Annotated[
+        list[Path] | None, typer.Option("--file", help="Package-relative path. Repeatable.")
+    ] = None,
+    apply: Annotated[
+        bool, typer.Option("--apply", help="Back up and restore selected files.")
+    ] = False,
+    json: Annotated[bool, typer.Option("--json")] = False,
+) -> None:
+    """Preview or restore managed files from the recorded project baseline."""
+    from papilio_cli import Terminal
+
+    from ._reset import plan_reset, reset_platform
+
+    root = path.absolute()
+    terminal = Terminal()
+    try:
+        if target != "platform":
+            raise ValueError("Usage: papilio reset platform")
+        if files and any(p.is_absolute() or ".." in p.parts for p in files):
+            raise ValueError("Use package-relative paths, e.g. boot/config.py.")
+        changes = plan_reset(root, files or [])
+        backup = reset_platform(root, changes) if apply else None
+    except (ValueError, KeyError, OSError) as exc:
+        raise report(exc) from exc
+    paths = [p.as_posix() for p in changes.files]
+    if json:
+        terminal.json(
+            {
+                "files": paths,
+                "dry_run": not apply,
+                "backup": backup.relative_to(root).as_posix() if backup else None,
+            }
+        )
+        return
+    if not paths:
+        terminal.message("Selected files match the project baseline.")
+        return
+    action = "Restored" if apply else "Preview"
+    for name in paths:
+        terminal.out.print(f"{action}  {name}", markup=False)
+    if backup:
+        terminal.message(f"Backup: {backup.relative_to(root)}", tone="success")

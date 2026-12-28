@@ -117,6 +117,7 @@ def test_layout_snapshot_and_apps_without_source(tmp_path: Path, profile: Path) 
     assert not (apps / "health").exists()
     assert (apps / "billing").exists()
     platform = root / "orders/boot/config.py"
+    original = platform.read_bytes()
     platform.write_text("# local edit\n", encoding="utf-8")
     # Repeating project operations does not consult the original standards checkout.
     result = CLI.invoke(
@@ -124,6 +125,11 @@ def test_layout_snapshot_and_apps_without_source(tmp_path: Path, profile: Path) 
     )
     assert result.exit_code == 0, result.output
     assert platform.read_text(encoding="utf-8") == "# local edit\n"
+    result = CLI.invoke(
+        main, ["reset", "platform", "--path", str(root), "--file", "boot/config.py", "--apply"]
+    )
+    assert result.exit_code == 0, result.output
+    assert platform.read_bytes() == original
     assert_files(root, tmp_path / "moved", {"AGENTS.md"})
 
 
