@@ -5,19 +5,18 @@ from types import ModuleType
 
 from papilio_helpers.discovery import from_path, load_module, load_modules
 
-from {{ package }} import apps, platform
-
 
 @cache
-def children(package: ModuleType) -> list[str]:
-    entries = iter_modules(package.__path__, prefix=f"{package.__name__}.")
+def children(name: str) -> list[str]:
+    package = load_module(name)
+    entries = iter_modules(package.__path__, prefix=f"{name}.")
     return sorted(entry.name for entry in entries if entry.ispkg)
 
 
 @cache
 def sections(section: str) -> dict[str, list[ModuleType]]:
     groups: dict[str, list[ModuleType]] = {}
-    for app in children(apps):
+    for app in children("{{ package }}.apps"):
         name = app
         for part in section.split("."):
             name = f"{name}.{part}"
@@ -32,6 +31,6 @@ def sections(section: str) -> dict[str, list[ModuleType]]:
 
 @cache
 def providers() -> list[ModuleType]:
-    targets = [f"{app}.providers" for app in children(apps)]
-    targets.extend(f"{item}.provider" for item in children(platform))
+    targets = [f"{app}.providers" for app in children("{{ package }}.apps")]
+    targets.extend(f"{item}.provider" for item in children("{{ package }}.platform"))
     return load_modules(*(name for name in targets if find_spec(name) is not None))

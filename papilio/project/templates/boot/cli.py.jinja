@@ -35,8 +35,8 @@ def create_cli() -> typer.Typer:
 def main() -> None:
     cli = create_cli()
     cli()
-
 {% if processes %}
+
 
 def run(processes: list[str]) -> None:
     """Start selected processes from the installed Procfile."""
