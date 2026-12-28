@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+- Generate one apps-based layout with optional boot processes and platform providers.
+- Preview installations and verify dependency and template updates separately.
+- Check selected app sections with Ruff and Pyright and diagnose integrations offline.
+- Restore recorded runtime files with a preview, local backups and rollback.
+
+- Restore project agent profiles and isolated Graphify and ast-grep commands.
+- Add seven reusable skills, local prompts, scoped plans and explicit client runs.
+- Review proposed edits before applying them to unchanged project inputs.
+- Use `papilio` for the distribution, Python package and CLI.
+- Report the installed version with `papilio --version` or `papilio -V`.
+
+The entries below describe the previous release series.
+
 ## 1.1.0
 
 - Add `papilio add api search` and align the stream, bot, es and platform shortcuts in list and add.
@@ -86,7 +101,7 @@
 
 ## 0.5.0
 
-Upgrade with `python -m pip install --upgrade papilio-framework`. Create a
+Create a
 fresh starter to use the HTTP pool options and async Celery task recipe.
 Existing project files stay in place when upgrading the CLI. Merge the
 updated adapters, Celery runtime, handlers, worker entrypoint, manifest and
@@ -102,7 +117,7 @@ with the Celery runtime.
 
 ## 0.4.0
 
-Upgrade with `python -m pip install --upgrade papilio-framework`. Run
+Run
 `papilio list integration` to see the available adapters. In a new project,
 preview a selection with `papilio add integration aiohttp grpc aiogram --dry-run`.
 
@@ -123,7 +138,7 @@ in the existing project.
 
 ## 0.3.0
 
-Upgrade with `python -m pip install --upgrade papilio-framework`. Create a
+Create a
 project with `papilio new orders --agent codex --agent claude` or preview
 instructions in an existing project with `papilio add agents codex claude --dry-run`.
 
@@ -138,7 +153,7 @@ instructions in an existing project with `papilio add agents codex claude --dry-
 
 ## 0.2.0
 
-Upgrade with `python -m pip install --upgrade papilio-framework`. Existing
+Existing
 project files stay unchanged. This release includes the cache recipe from
 the 0.1.2 Git tag, which was never distributed on PyPI.
 
@@ -173,8 +188,7 @@ the 0.1.2 Git tag, which was never distributed on PyPI.
 
 ## 0.1.1
 
-First PyPI release as `papilio-framework`. Install it with
-`pip install papilio-framework` and invoke it with `papilio`.
+First PyPI release of the original distribution with the `papilio` command.
 
 - Set up the Papilio package and restore its original logo variants.
 - Generate a modular project with feature-owned commands and configurable
