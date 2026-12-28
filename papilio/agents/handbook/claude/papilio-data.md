@@ -1,13 +1,13 @@
 ---
 paths:
-  - "src/**/domain/**/*.py"
-  - "src/**/models/**/*.py"
-  - "src/**/postgres/**/*.py"
-  - "src/**/repositories/**/*.py"
-  - "src/**/redis.py"
-  - "src/**/cache.py"
-  - "src/**/graph.py"
-  - "src/**/vector.py"
+  - "**/domain/**/*.py"
+  - "**/models/**/*.py"
+  - "**/postgres/**/*.py"
+  - "**/repositories/**/*.py"
+  - "**/redis.py"
+  - "**/cache.py"
+  - "**/graph.py"
+  - "**/vector.py"
   - "migrations/**/*.py"
 ---
 Read `docs/engineering/papilio/python-web/data.md` and

@@ -1,8 +1,8 @@
 ---
 paths:
-  - "src/**/api/**/*.py"
-  - "src/**/controllers/**/*.py"
-  - "src/**/views/**/*.py"
+  - "**/api/**/*.py"
+  - "**/controllers/**/*.py"
+  - "**/views/**/*.py"
 ---
 Read `docs/engineering/papilio/python-web/http.md`,
 `docs/engineering/papilio/common/contracts.md` and

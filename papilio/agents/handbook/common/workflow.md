@@ -9,8 +9,7 @@ Keep project decisions, dependency pins, supported versions and verification
 commands with the project. Exclude private guidance locally and keep runtime
 and build inputs independent of it.
 
-Write code and engineering guidance in English. Discuss decisions with the
-owner in Persian.
+Follow the project’s conventions for language and documentation.
 
 ## Decisions and scope
 

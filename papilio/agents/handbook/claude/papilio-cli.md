@@ -1,7 +1,8 @@
 ---
 paths:
-  - "src/**/cli.py"
-  - "src/**/cli/**/*.py"
+  - "*/app.py"
+  - "**/cli.py"
+  - "**/cli/**/*.py"
 ---
 Read `docs/engineering/papilio/common/cli.md` and
 `docs/engineering/papilio/python-common/cli.md` from the project root.

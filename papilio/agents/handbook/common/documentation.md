@@ -1,6 +1,6 @@
 # Public README conventions
 
-- Maintain an English `README.md` and a Persian `README.fa.md`. Link all supported
+- Maintain the README in the project’s supported languages. Link all supported
   languages near the top and keep their behavior, commands and snippets aligned
   in the same change.
 - Start with the purpose, then the shortest verified install and public example

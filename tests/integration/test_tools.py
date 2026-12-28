@@ -1,5 +1,4 @@
 from collections.abc import Callable
-from importlib import import_module
 from pathlib import Path
 from subprocess import CalledProcessError
 from tomllib import loads
@@ -9,12 +8,13 @@ from rich.text import Text
 from typer.testing import CliRunner
 
 from papilio.cli import main
-from papilio.cli.tools import DevelopmentTool
-from papilio.project._create import create_project
+from papilio.tools import _environment, _install
+from papilio.tools._groups import DevelopmentTool
 
 
 def test_tool_installation_rejects_agent_flags(tmp_path: Path) -> None:
-    root = create_project("shop", tmp_path / "shop")
+    root = tmp_path / "shop"
+    assert CliRunner().invoke(main, ["new", "shop", "--path", str(root)]).exit_code == 0
     cli = CliRunner()
 
     skill = cli.invoke(main, ["add", "tool", "ast-grep", "--path", str(root), "--agent", "codex"])
@@ -24,13 +24,14 @@ def test_tool_installation_rejects_agent_flags(tmp_path: Path) -> None:
     assert not (root / "AGENTS.md").exists()
     assert not (root / ".agents").exists()
     assert not (root / "guides").exists()
-    assert not (root / ".papilio").exists()
+    assert not (root / ".papilio/tools").exists()
 
 
 def test_add_tools_installs_only_on_apply(tmp_path: Path, monkeypatch: MonkeyPatch) -> None:
     # Redirected progress reports every step. A live display can coalesce updates.
     monkeypatch.setenv("TERM", "dumb")
-    root = create_project("shop", tmp_path / "shop")
+    root = tmp_path / "shop"
+    assert CliRunner().invoke(main, ["new", "shop", "--path", str(root)]).exit_code == 0
     manifest = root / "pyproject.toml"
     original = manifest.read_text(encoding="utf-8")
     agents = root / "AGENTS.md"
@@ -48,7 +49,7 @@ def test_add_tools_installs_only_on_apply(tmp_path: Path, monkeypatch: MonkeyPat
         advance("Installing tool packages")
         return "Installer notice [literal]"
 
-    monkeypatch.setattr(import_module("papilio.cli._add"), "install_tools", install)
+    monkeypatch.setattr(_install, "install_tools", install)
 
     preview = cli.invoke(main, [*command, "--dry-run"], terminal_width=160)
     assert preview.exit_code == 0, preview.output
@@ -62,7 +63,7 @@ def test_add_tools_installs_only_on_apply(tmp_path: Path, monkeypatch: MonkeyPat
         raise CalledProcessError(1, ["pip", "install"], stderr="Unable to resolve [package].")
 
     with monkeypatch.context() as patch:
-        patch.setattr(import_module("papilio.cli._add"), "install_tools", failed_install)
+        patch.setattr(_install, "install_tools", failed_install)
         failed = cli.invoke(main, command, terminal_width=160)
         assert failed.exit_code == 1
         assert "Unable to resolve [package]." in failed.stderr
@@ -95,7 +96,7 @@ def test_tool_command_passes_native_flags_and_exit_status(monkeypatch: MonkeyPat
         seen.append((tool, args))
         return 4
 
-    monkeypatch.setattr(import_module("papilio.cli.main"), "run_tool", native)
+    monkeypatch.setattr(_environment, "run_tool", native)
     cli = CliRunner()
     args = ["query", "where are providers?", "--graph", "graph.json", "--budget", "700"]
     assert cli.invoke(main, ["tool", "graphify", *args]).exit_code == 4

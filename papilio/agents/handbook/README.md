@@ -16,7 +16,7 @@ product convention is never a reason to install or adopt it.
 | Dependencies, framework APIs or JSON | [Stack choices](python-web/stack.md) and [native contracts](guides/review.md) |
 | Models, queries, migrations, pagination, Redis, cache, graphs or vectors | [Data access](python-web/data.md) and [Papilio data tools](guides/data.md) |
 | Routes, validation, permissions, responses or batches | [HTTP contracts](python-web/http.md), [operation contracts](common/contracts.md) and [Papilio execution](guides/execution.md) |
-| DI, I/O, services, streams, jobs, files or Papilio Tools | [Execution](python-web/execution.md) and [Papilio execution](guides/execution.md) |
+| DI, I/O, services, streams, jobs, files or Papilio helpers | [Execution](python-web/execution.md) and [Papilio execution](guides/execution.md) |
 | Concurrency, pools, blocking work, serialization or benchmarks | [Python performance](python-common/performance.md) and [execution](python-web/execution.md) |
 | Commands, help or terminal output | [CLI contract](common/cli.md) and [Python CLI](python-common/cli.md) |
 | Public documentation | [README conventions](common/documentation.md) |

@@ -5,7 +5,6 @@ import pytest
 from typer.testing import CliRunner
 
 from papilio.cli import main
-from papilio.project._layout import Layout
 
 ENTRIES = {
     "codex": "AGENTS.md",
@@ -30,8 +29,7 @@ def profile(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     (root / "layouts").mkdir(parents=True)
     (root / "guides").mkdir()
     (root / "core.md").write_text(f" \n{CORE}\n\n", encoding="utf-8")
-    for layout in Layout:
-        (root / f"layouts/{layout}.md").write_bytes(f"  # {layout} ${{name}} \n".encode())
+    (root / "layouts/modular.md").write_bytes(b"  # modular ${name} \n")
     for name in TOPICS:
         (root / "guides" / name).write_bytes(f"\r\n{name} £ $PATH\r\n\r\n".encode())
     return root
@@ -81,21 +79,18 @@ def test_single_entry(tmp_path: Path, profile: Path, name: str, entry: str) -> N
     assert_files(target, profile, {entry})
 
 
-@pytest.mark.parametrize("layout", list(Layout))
-def test_all_clients_share_one_set_of_project_guides(
-    tmp_path: Path, profile: Path, layout: Layout
-) -> None:
+def test_all_clients_share_one_set_of_project_guides(tmp_path: Path, profile: Path) -> None:
     target = tmp_path / "orders"
     options = [arg for agent in ENTRIES for arg in ("--agent", agent)]
-    new(target, "--layout", layout, *options)
-    assert_files(target, profile, set(ENTRIES.values()), layout)
+    new(target, *options)
+    assert_files(target, profile, set(ENTRIES.values()))
     for entry in set(ENTRIES.values()):
         body = (target / entry).read_text(encoding="utf-8")
         for topic in TOPICS:
             relative = GUIDES / topic
             assert f"`{relative.as_posix()}`" in body
             assert (target / relative).is_file()
-    assert not (target / ".papilio").exists()
+    assert {item.name for item in (target / ".papilio").iterdir()} == {"templates.json"}
     assert not (target / ".agents").exists()
 
 
@@ -109,25 +104,27 @@ def test_environment_and_repeated_flags(
     assert_files(tmp_path / "custom", profile, {"GEMINI.md", ENTRIES["copilot"]})
 
 
-@pytest.mark.parametrize("layout", list(Layout))
-def test_layout_snapshot_and_apps_without_source(
-    tmp_path: Path, profile: Path, layout: Layout
-) -> None:
+def test_layout_snapshot_and_apps_without_source(tmp_path: Path, profile: Path) -> None:
     root = tmp_path / "custom path" / "orders-service"
-    new(root, "--agent", "codex", "--layout", layout)
-    assert_files(root, profile, {"AGENTS.md"}, layout)
+    new(root, "--agent", "codex")
+    assert_files(root, profile, {"AGENTS.md"})
     profile.rename(tmp_path / "moved")
-    result = CLI.invoke(main, ["add", "app", "billing", "--path", str(root)])
+    result = CLI.invoke(
+        main, ["add", "app", "billing", "--with", "domain,api,services", "--path", str(root)]
+    )
     assert result.exit_code == 0, result.output
-    apps = root / "src/orders/apps"
+    apps = root / "orders/apps"
     assert not (apps / "health").exists()
-    assert (apps / "billing").exists() == (layout is Layout.MODULAR)
-    platform = root / "src/orders/bootstrap/config.py"
+    assert (apps / "billing").exists()
+    platform = root / "orders/boot/config.py"
     platform.write_text("# local edit\n", encoding="utf-8")
-    result = CLI.invoke(main, ["reset", "platform", "--apply", "--path", str(root)])
+    # Repeating project operations does not consult the original standards checkout.
+    result = CLI.invoke(
+        main, ["add", "feature", "invoice", "--app", "billing", "--path", str(root)]
+    )
     assert result.exit_code == 0, result.output
-    assert "class Config" in platform.read_text(encoding="utf-8")
-    assert_files(root, tmp_path / "moved", {"AGENTS.md"}, layout)
+    assert platform.read_text(encoding="utf-8") == "# local edit\n"
+    assert_files(root, tmp_path / "moved", {"AGENTS.md"})
 
 
 @pytest.mark.parametrize(
@@ -173,7 +170,7 @@ def test_invalid_inputs_before_creation(
 
 
 def test_selected_files_only_and_unreadable_inputs(tmp_path: Path, profile: Path) -> None:
-    (profile / "layouts/mvc.md").unlink()
+    (profile / "layouts/mvc.md").write_bytes(b"\xff")
     new(tmp_path / "valid", "--agent", "generic")
     (profile / "guides/review.md").chmod(0)
     root = tmp_path / "missing"
@@ -212,7 +209,7 @@ def test_existing_project_preview_apply_repeat_and_extend(
     tmp_path: Path, profile: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     root = tmp_path / "custom"
-    new(root, "--layout", "mvc")
+    new(root)
     before = snapshot(root)
     monkeypatch.chdir(root)
     monkeypatch.setenv("PAPILIO_AGENTS", "gemini")
@@ -230,7 +227,7 @@ def test_existing_project_preview_apply_repeat_and_extend(
 
     applied = CLI.invoke(main, command)
     assert applied.exit_code == 0, applied.output
-    assert_files(root, profile, {"CLAUDE.md"}, "mvc")
+    assert_files(root, profile, {"CLAUDE.md"})
     installed = snapshot(root)
     entry = root / "CLAUDE.md"
     stamp = entry.stat().st_mtime_ns
@@ -242,7 +239,7 @@ def test_existing_project_preview_apply_repeat_and_extend(
     assert extended.exit_code == 0
     assert extended.stdout.count("Created  AGENTS.md") == 1
     assert entry.stat().st_mtime_ns == stamp
-    assert_files(root, profile, {"CLAUDE.md", "AGENTS.md"}, "mvc")
+    assert_files(root, profile, {"CLAUDE.md", "AGENTS.md"})
 
 
 def test_conflicts_list_all_actions_without_writes(tmp_path: Path, profile: Path) -> None:
@@ -309,11 +306,13 @@ def test_existing_invalid_layout_does_not_guess_from_folders(tmp_path: Path, pro
     root = tmp_path / "orders"
     new(root)
     manifest = root / "pyproject.toml"
-    manifest.write_bytes(manifest.read_bytes().replace(b"modular", b"other"))
+    manifest.write_bytes(
+        manifest.read_bytes().replace(b'package = "orders"', b'package = "../other"')
+    )
     before = snapshot(root)
     result = CLI.invoke(main, ["add", "agents", "cursor", "--path", str(root)])
     assert result.exit_code == 1
-    assert "tool.papilio.layout" in result.stderr
+    assert "tool.papilio" in result.stderr
     assert snapshot(root) == before
 
 
@@ -359,11 +358,10 @@ def test_explicit_missing_checkout_never_falls_back(
     assert not root.exists()
 
 
-@pytest.mark.parametrize("layout", Layout)
-def test_bundled_handbook_is_self_contained(tmp_path: Path, layout: Layout) -> None:
+def test_bundled_handbook_is_self_contained(tmp_path: Path) -> None:
     root = tmp_path / "orders"
     options = [arg for agent in ENTRIES for arg in ("--agent", agent)]
-    new(root, "--layout", layout, *options)
+    new(root, *options)
     handbook = root / GUIDES.parent
     index = (handbook / "README.md").read_text(encoding="utf-8")
     expected = {
@@ -382,10 +380,11 @@ def test_bundled_handbook_is_self_contained(tmp_path: Path, layout: Layout) -> N
         body = (root / entry).read_text(encoding="utf-8")
         assert len(body.encode()) < 4096
         assert "docs/engineering/papilio/README.md" in body
-        for candidate in Layout:
-            assert (f"## {candidate} placement" in body.lower()) == (candidate == layout)
+        assert "## App placement" in body
 
-    result = CLI.invoke(main, ["add", "app", "billing", "--path", str(root)])
+    result = CLI.invoke(
+        main, ["add", "app", "billing", "--with", "domain,api,services", "--path", str(root)]
+    )
     assert result.exit_code == 0, result.output
     check_claude_rules(root)
 
