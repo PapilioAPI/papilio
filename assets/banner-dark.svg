@@ -31,181 +31,175 @@
   </g>
   <g transform="translate(883 54.00) rotate(-20) scale(1.080)" color="#f27db8">
     <title>papilio-av</title>
-    <g class="flight" style="--dx:-118px;--dy:126.00px;--delay:0.097s">
+    <g class="flight" style="--dx:-118px;--dy:126.00px;--delay:0.100s">
       <g class="flutter"><use href="#butterfly"/></g>
     </g>
   </g>
   <g transform="translate(243 78.00) rotate(20) scale(0.960)" color="#f2d17d">
     <title>papilio-cache</title>
-    <g class="flight" style="--dx:192px;--dy:102.00px;--delay:0.194s">
+    <g class="flight" style="--dx:192px;--dy:102.00px;--delay:0.200s">
       <g class="flutter"><use href="#butterfly"/></g>
     </g>
   </g>
   <g transform="translate(957 66.00) rotate(-20) scale(0.840)" color="#b6f27d">
     <title>papilio-celery</title>
-    <g class="flight" style="--dx:-192px;--dy:114.00px;--delay:0.290s">
+    <g class="flight" style="--dx:-192px;--dy:114.00px;--delay:0.300s">
       <g class="flutter"><use href="#butterfly"/></g>
     </g>
   </g>
   <g transform="translate(169 66.00) rotate(20) scale(0.720)" color="#f2a87d">
     <title>papilio-chroma</title>
-    <g class="flight" style="--dx:266px;--dy:114.00px;--delay:0.387s">
+    <g class="flight" style="--dx:266px;--dy:114.00px;--delay:0.400s">
       <g class="flutter"><use href="#butterfly"/></g>
     </g>
   </g>
   <g transform="translate(1031 78.00) rotate(-20) scale(1.080)" color="#f27dec">
     <title>papilio-cli</title>
-    <g class="flight" style="--dx:-266px;--dy:102.00px;--delay:0.484s">
+    <g class="flight" style="--dx:-266px;--dy:102.00px;--delay:0.500s">
       <g class="flutter"><use href="#butterfly"/></g>
     </g>
   </g>
   <g transform="translate(95 54.00) rotate(20) scale(0.960)" color="#7db6f2">
     <title>papilio-docs</title>
-    <g class="flight" style="--dx:340px;--dy:126.00px;--delay:0.581s">
+    <g class="flight" style="--dx:340px;--dy:126.00px;--delay:0.600s">
       <g class="flutter"><use href="#butterfly"/></g>
     </g>
   </g>
   <g transform="translate(1105 90.00) rotate(-20) scale(0.840)" color="#f2e37d">
     <title>papilio-es</title>
-    <g class="flight" style="--dx:-340px;--dy:90.00px;--delay:0.677s">
+    <g class="flight" style="--dx:-340px;--dy:90.00px;--delay:0.700s">
       <g class="flutter"><use href="#butterfly"/></g>
     </g>
   </g>
   <g transform="translate(299 162.00) rotate(20) scale(0.720)" color="#7df2d7">
     <title>papilio-fastapi</title>
-    <g class="flight" style="--dx:136px;--dy:18.00px;--delay:0.774s">
+    <g class="flight" style="--dx:136px;--dy:18.00px;--delay:0.800s">
       <g class="flutter"><use href="#butterfly"/></g>
     </g>
   </g>
   <g transform="translate(901 126.00) rotate(-20) scale(1.080)" color="#7de1f2">
     <title>papilio-faststream</title>
-    <g class="flight" style="--dx:-136px;--dy:54.00px;--delay:0.871s">
+    <g class="flight" style="--dx:-136px;--dy:54.00px;--delay:0.900s">
       <g class="flutter"><use href="#butterfly"/></g>
     </g>
   </g>
   <g transform="translate(225 150.00) rotate(20) scale(0.960)" color="#f2bd7d">
     <title>papilio-files</title>
-    <g class="flight" style="--dx:210px;--dy:30.00px;--delay:0.968s">
+    <g class="flight" style="--dx:210px;--dy:30.00px;--delay:1.000s">
       <g class="flutter"><use href="#butterfly"/></g>
     </g>
   </g>
-  <g transform="translate(975 138.00) rotate(-20) scale(0.840)" color="#917df2">
-    <title>papilio-flow</title>
-    <g class="flight" style="--dx:-210px;--dy:42.00px;--delay:1.065s">
-      <g class="flutter"><use href="#butterfly"/></g>
-    </g>
-  </g>
-  <g transform="translate(151 138.00) rotate(20) scale(0.720)" color="#a07df2">
+  <g transform="translate(975 138.00) rotate(-20) scale(0.840)" color="#a07df2">
     <title>papilio-helpers</title>
-    <g class="flight" style="--dx:284px;--dy:42.00px;--delay:1.161s">
+    <g class="flight" style="--dx:-210px;--dy:42.00px;--delay:1.100s">
       <g class="flutter"><use href="#butterfly"/></g>
     </g>
   </g>
-  <g transform="translate(1049 150.00) rotate(-20) scale(1.080)" color="#7dcbf2">
+  <g transform="translate(151 138.00) rotate(20) scale(0.720)" color="#7dcbf2">
     <title>papilio-http</title>
-    <g class="flight" style="--dx:-284px;--dy:30.00px;--delay:1.258s">
+    <g class="flight" style="--dx:284px;--dy:42.00px;--delay:1.200s">
       <g class="flutter"><use href="#butterfly"/></g>
     </g>
   </g>
-  <g transform="translate(77 126.00) rotate(20) scale(0.960)" color="#cf7df2">
+  <g transform="translate(1049 150.00) rotate(-20) scale(1.080)" color="#cf7df2">
     <title>papilio-image</title>
-    <g class="flight" style="--dx:358px;--dy:54.00px;--delay:1.355s">
+    <g class="flight" style="--dx:-284px;--dy:30.00px;--delay:1.300s">
       <g class="flutter"><use href="#butterfly"/></g>
     </g>
   </g>
-  <g transform="translate(1123 162.00) rotate(-20) scale(0.840)" color="#f27dd5">
+  <g transform="translate(77 126.00) rotate(20) scale(0.960)" color="#f27dd5">
     <title>papilio-litestar</title>
-    <g class="flight" style="--dx:-358px;--dy:18.00px;--delay:1.452s">
+    <g class="flight" style="--dx:358px;--dy:54.00px;--delay:1.400s">
       <g class="flutter"><use href="#butterfly"/></g>
     </g>
   </g>
-  <g transform="translate(317 234.00) rotate(20) scale(0.720)" color="#7d89f2">
+  <g transform="translate(1123 162.00) rotate(-20) scale(0.840)" color="#7d89f2">
     <title>papilio-locale</title>
-    <g class="flight" style="--dx:118px;--dy:-54.00px;--delay:1.548s">
+    <g class="flight" style="--dx:-358px;--dy:18.00px;--delay:1.500s">
       <g class="flutter"><use href="#butterfly"/></g>
     </g>
   </g>
-  <g transform="translate(883 198.00) rotate(-20) scale(1.080)" color="#7df27f">
+  <g transform="translate(317 234.00) rotate(20) scale(0.720)" color="#7df27f">
     <title>papilio-neo4j</title>
-    <g class="flight" style="--dx:-118px;--dy:-18.00px;--delay:1.645s">
+    <g class="flight" style="--dx:118px;--dy:-54.00px;--delay:1.600s">
       <g class="flutter"><use href="#butterfly"/></g>
     </g>
   </g>
-  <g transform="translate(243 222.00) rotate(20) scale(0.960)" color="#f2967d">
+  <g transform="translate(883 198.00) rotate(-20) scale(1.080)" color="#f2967d">
     <title>papilio-oxyde</title>
-    <g class="flight" style="--dx:192px;--dy:-42.00px;--delay:1.742s">
+    <g class="flight" style="--dx:-118px;--dy:-18.00px;--delay:1.700s">
       <g class="flutter"><use href="#butterfly"/></g>
     </g>
   </g>
-  <g transform="translate(957 210.00) rotate(-20) scale(0.840)" color="#f27d91">
+  <g transform="translate(243 222.00) rotate(20) scale(0.960)" color="#f27d91">
     <title>papilio-pdf</title>
-    <g class="flight" style="--dx:-192px;--dy:-30.00px;--delay:1.839s">
+    <g class="flight" style="--dx:192px;--dy:-42.00px;--delay:1.800s">
       <g class="flutter"><use href="#butterfly"/></g>
     </g>
   </g>
-  <g transform="translate(169 210.00) rotate(20) scale(0.720)" color="#f27da8">
+  <g transform="translate(957 210.00) rotate(-20) scale(0.840)" color="#f27da8">
     <title>papilio-qdrant</title>
-    <g class="flight" style="--dx:266px;--dy:-30.00px;--delay:1.935s">
+    <g class="flight" style="--dx:-192px;--dy:-30.00px;--delay:1.900s">
       <g class="flutter"><use href="#butterfly"/></g>
     </g>
   </g>
-  <g transform="translate(1031 222.00) rotate(-20) scale(1.080)" color="#f27f7d">
+  <g transform="translate(169 210.00) rotate(20) scale(0.720)" color="#f27f7d">
     <title>papilio-redis</title>
-    <g class="flight" style="--dx:-266px;--dy:-42.00px;--delay:2.032s">
+    <g class="flight" style="--dx:266px;--dy:-30.00px;--delay:2.000s">
       <g class="flutter"><use href="#butterfly"/></g>
     </g>
   </g>
-  <g transform="translate(95 198.00) rotate(20) scale(0.960)" color="#7df2bd">
+  <g transform="translate(1031 222.00) rotate(-20) scale(1.080)" color="#7df2bd">
     <title>papilio-security</title>
-    <g class="flight" style="--dx:340px;--dy:-18.00px;--delay:2.129s">
+    <g class="flight" style="--dx:-266px;--dy:-42.00px;--delay:2.100s">
       <g class="flutter"><use href="#butterfly"/></g>
     </g>
   </g>
-  <g transform="translate(1105 234.00) rotate(-20) scale(0.840)" color="#7da4f2">
+  <g transform="translate(95 198.00) rotate(20) scale(0.960)" color="#7da4f2">
     <title>papilio-sql</title>
-    <g class="flight" style="--dx:-340px;--dy:-54.00px;--delay:2.226s">
+    <g class="flight" style="--dx:340px;--dy:-18.00px;--delay:2.200s">
       <g class="flutter"><use href="#butterfly"/></g>
     </g>
   </g>
-  <g transform="translate(299 306.00) rotate(20) scale(0.720)" color="#ecf27d">
+  <g transform="translate(1105 234.00) rotate(-20) scale(0.840)" color="#ecf27d">
     <title>papilio-sqlalchemy</title>
-    <g class="flight" style="--dx:136px;--dy:-126.00px;--delay:2.323s">
+    <g class="flight" style="--dx:-340px;--dy:-54.00px;--delay:2.300s">
       <g class="flutter"><use href="#butterfly"/></g>
     </g>
   </g>
-  <g transform="translate(901 270.00) rotate(-20) scale(1.080)" color="#7df2ec">
+  <g transform="translate(299 306.00) rotate(20) scale(0.720)" color="#7df2ec">
     <title>papilio-storage</title>
-    <g class="flight" style="--dx:-136px;--dy:-90.00px;--delay:2.419s">
+    <g class="flight" style="--dx:136px;--dy:-126.00px;--delay:2.400s">
       <g class="flutter"><use href="#butterfly"/></g>
     </g>
   </g>
-  <g transform="translate(225 294.00) rotate(20) scale(0.960)" color="#7df2a2">
+  <g transform="translate(901 270.00) rotate(-20) scale(1.080)" color="#7df2a2">
     <title>papilio-tabular</title>
-    <g class="flight" style="--dx:210px;--dy:-114.00px;--delay:2.516s">
+    <g class="flight" style="--dx:-136px;--dy:-90.00px;--delay:2.500s">
       <g class="flutter"><use href="#butterfly"/></g>
     </g>
   </g>
-  <g transform="translate(975 282.00) rotate(-20) scale(0.840)" color="#b87df2">
+  <g transform="translate(225 294.00) rotate(20) scale(0.960)" color="#b87df2">
     <title>papilio-taskiq</title>
-    <g class="flight" style="--dx:-210px;--dy:-102.00px;--delay:2.613s">
+    <g class="flight" style="--dx:210px;--dy:-114.00px;--delay:2.600s">
       <g class="flutter"><use href="#butterfly"/></g>
     </g>
   </g>
-  <g transform="translate(151 282.00) rotate(20) scale(0.720)" color="#98f27d">
+  <g transform="translate(975 282.00) rotate(-20) scale(0.840)" color="#98f27d">
     <title>papilio-tortoise</title>
-    <g class="flight" style="--dx:284px;--dy:-102.00px;--delay:2.710s">
+    <g class="flight" style="--dx:-210px;--dy:-102.00px;--delay:2.700s">
       <g class="flutter"><use href="#butterfly"/></g>
     </g>
   </g>
-  <g transform="translate(1049 294.00) rotate(-20) scale(1.080)" color="#e67df2">
+  <g transform="translate(151 282.00) rotate(20) scale(0.720)" color="#e67df2">
     <title>papilio-ts</title>
-    <g class="flight" style="--dx:-284px;--dy:-114.00px;--delay:2.806s">
+    <g class="flight" style="--dx:284px;--dy:-102.00px;--delay:2.800s">
       <g class="flutter"><use href="#butterfly"/></g>
     </g>
   </g>
-  <g transform="translate(77 270.00) rotate(20) scale(0.960)" color="#d7f27d">
+  <g transform="translate(1049 294.00) rotate(-20) scale(1.080)" color="#d7f27d">
     <title>wingpilio</title>
-    <g class="flight" style="--dx:358px;--dy:-90.00px;--delay:2.903s">
+    <g class="flight" style="--dx:-284px;--dy:-114.00px;--delay:2.900s">
       <g class="flutter"><use href="#butterfly"/></g>
     </g>
   </g>
