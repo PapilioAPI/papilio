@@ -45,7 +45,7 @@ def root(
     show_version: Annotated[bool, typer.Option("--version", "-V", is_eager=True)] = False,
 ) -> None:
     if show_version:
-        installed = version("papilio")
+        installed = version("papilio-eco")
         typer.echo(installed)
         raise typer.Exit()
     if ctx.invoked_subcommand is None:

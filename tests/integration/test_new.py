@@ -13,7 +13,7 @@ def test_version_prints_the_installed_version_without_a_command(flag: str) -> No
     result = CliRunner().invoke(main, [flag])
 
     assert result.exit_code == 0
-    assert result.stdout == f"{version('papilio')}\n"
+    assert result.stdout == f"{version('papilio-eco')}\n"
     assert not result.stderr
 
 

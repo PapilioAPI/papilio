@@ -3,7 +3,7 @@ requires = ["hatchling>=1.32,<2"]
 build-backend = "hatchling.build"
 
 [project]
-name = "papilio"
+name = "papilio-eco"
 version = "0.0.1"
 description = "Application framework for the Papilio ecosystem"
 readme = "README.md"

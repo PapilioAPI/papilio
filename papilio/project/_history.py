@@ -45,7 +45,7 @@ def history(text: str) -> dict[str, Any]:
 
 def snapshot(files: Files, options: Any, previous: str = "") -> str:
     entries = history(previous) if previous else {}
-    revision = version("papilio")
+    revision = version("papilio-eco")
     inputs = {
         "package": options["package"],
         "discovery": options.get("discovery", {}),
