@@ -18,7 +18,7 @@ def requirements(choices: Collection[Choice]) -> list[str]:
         needed.append(f"papilio-{variants['api']}[{extra}]{VERSION}")
     for choice in choices:
         for dependency in choice.recipe.requirements:
-            if dependency.startswith("papilio-"):
+            if dependency.startswith("papilio-") and not Requirement(dependency).specifier:
                 dependency += VERSION
             needed.append(dependency)
         if choice.results:

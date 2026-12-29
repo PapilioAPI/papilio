@@ -1,8 +1,22 @@
 from typing import Any
 
+from papilio_sqlalchemy.engine import SessionOptions
 from pydantic import BaseModel, Field
 
 
 class Config(BaseModel):
-    url: str = "{{ options.url | replace('{{ package }}', package) }}"
+    url: str = Field(default="{{ options.url | replace('{{ package }}', package) }}", repr=False)
+    pool_size: int | None = Field(default=None, ge=0)
+    max_overflow: int | None = Field(default=None, ge=-1)
+    pool_timeout: float | None = Field(default=None, ge=0)
+    pool_recycle: int | None = Field(default=None, ge=-1)
+    pool_pre_ping: bool | None = None
+    pool_use_lifo: bool | None = None
     options: dict[str, Any] = Field(default_factory=dict)
+    session: SessionOptions | None = None
+
+    def engine_options(self) -> dict[str, Any]:
+        pool = self.model_dump(exclude={"url", "session", "options"}, exclude_none=True)
+        options = self.options | pool
+        options.pop("session_options", None)
+        return options

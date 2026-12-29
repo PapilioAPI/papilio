@@ -1,8 +1,27 @@
+from collections.abc import AsyncGenerator
+
 from dishka import Provider
+from papilio_sqlalchemy import AsyncSession
+from papilio_sqlalchemy import transactions as tx
 from papilio_sqlalchemy.dishka import EngineProvider
 
 from .config import Config
 
 
+async def bind_session(session: AsyncSession) -> AsyncGenerator[AsyncSession, None]:
+    # Bind only when the request resolves its session. The caller owns transactions.
+    with tx.use_session(session):
+        yield session
+
+
 def providers(config: Config) -> tuple[Provider, ...]:
-    return (EngineProvider(config.url, **config.options),)
+    session = config.session
+    if session is None:
+        session = config.options.get("session_options")
+    db = EngineProvider(
+        config.url,
+        session_options=session,
+        **config.engine_options(),
+    )
+    db.decorate(bind_session)
+    return (db,)

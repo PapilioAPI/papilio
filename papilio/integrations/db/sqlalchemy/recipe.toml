@@ -1,5 +1,5 @@
 group = "db"
-requires = ["papilio-sqlalchemy[dishka]"]
+requires = ["papilio-sqlalchemy[dishka]>=0.0.2,<0.2"]
 
 [variants."sqlalchemy:postgres"]
 requires = ["asyncpg>=0.30,<1"]
