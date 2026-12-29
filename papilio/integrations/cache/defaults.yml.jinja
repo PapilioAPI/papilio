@@ -1,4 +1,7 @@
 ttl: 300
+{% if variant == "redis" %}
+objects: false
+{% endif %}
 {% if variant != "redis" %}
 max_entries: 1024
 {% endif %}

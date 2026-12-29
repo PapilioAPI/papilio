@@ -29,7 +29,10 @@ def providers(config: Config) -> tuple[Provider, ...]:
         return AsyncMemoryCache(max_entries=config.max_entries, ttl=ttl)
 {% elif variant == "redis" %}
     def backend(client: Client[bytes]) -> CacheBackend:
-        return RedisCache(client, namespace=config.namespace, ttl=ttl)
+        if not config.objects:
+            return RedisCache(client, namespace=config.namespace, ttl=ttl)
+        # Only trusted application workers may write to the Python object namespace.
+        return RedisCache.for_objects(client, namespace=config.namespace, ttl=ttl)
 {% else %}
     async def backend(client: Client[bytes]) -> AsyncGenerator[CacheBackend, None]:
         local_ttl = timedelta(seconds=config.local_ttl)

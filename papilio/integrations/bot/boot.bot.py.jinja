@@ -2,7 +2,10 @@ import asyncio
 import sys
 
 from aiogram import Bot, Dispatcher, Router
-from dishka.integrations.aiogram import setup_dishka
+from dishka.integrations.aiogram import AiogramProvider, setup_dishka
+{% if 'cache' in slots %}
+from papilio_cache import CacheBackend, cache
+{% endif %}
 from papilio_helpers.discovery import objects
 
 from .config import Config
@@ -22,11 +25,16 @@ async def run(name: str = "") -> None:
             for router in objects(module, Router):
                 dispatcher.include_router(router)
     config = Config()
-    resources = container(config)
+    resources = container(config, AiogramProvider())
     try:
         setup_dishka(resources, dispatcher, auto_inject=True)
         client = await resources.get(Bot, component=name)
+{% if 'cache' in slots %}
+        with cache.bind(await resources.get(CacheBackend)):
+            await dispatcher.start_polling(client, close_bot_session=False)
+{% else %}
         await dispatcher.start_polling(client, close_bot_session=False)
+{% endif %}
     finally:
         await resources.close()
 

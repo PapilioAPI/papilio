@@ -3,6 +3,9 @@ from pydantic import BaseModel
 
 class Config(BaseModel):
     ttl: int = 300
+{% if variant == "redis" %}
+    objects: bool = False
+{% endif %}
 {% if variant != "redis" %}
     max_entries: int = 1024
 {% endif %}
