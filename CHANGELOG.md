@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0
+## 0.0.1
 
 - Generate auth bindings with `papilio_http.auth` and offer the `archive` extra on `papilio-files`.
 - Generate one apps-based layout with optional boot processes and platform providers.

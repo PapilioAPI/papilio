@@ -5,7 +5,7 @@
   </picture>
   <h1>Papilio</h1>
   <p dir="ltr">
-    <a href="https://github.com/PapilioAPI/papilio/blob/main/CHANGELOG.md"><img alt="Repository version 0.1.0" src="https://img.shields.io/badge/version-0.1.0-2458B8"></a>
+    <a href="https://github.com/PapilioAPI/papilio/blob/main/CHANGELOG.md"><img alt="Repository version 0.0.1" src="https://img.shields.io/badge/version-0.0.1-2458B8"></a>
     <a href="https://pypi.org/project/papilio/"><img alt="PyPI" src="https://img.shields.io/pypi/v/papilio?color=2458B8"></a>
     <a href="https://t.me/papilio_framework"><img alt="Papilio Telegram channel" src="https://img.shields.io/badge/Telegram-Papilio-26A5E4?logo=telegram&amp;logoColor=white"></a>
     <a href="https://pypi.org/project/papilio/"><img alt="Python 3.11+" src="https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&amp;logoColor=white"></a>
@@ -143,9 +143,10 @@ papilio install --dry-run
 | فایل و ذخیره‌سازی | [`papilio-files`](https://github.com/PapilioAPI/papilio-files) · [`papilio-storage`](https://github.com/PapilioAPI/papilio-storage) · [`papilio-docs`](https://github.com/PapilioAPI/papilio-docs) · [`papilio-pdf`](https://github.com/PapilioAPI/papilio-pdf) · [`papilio-image`](https://github.com/PapilioAPI/papilio-image) · [`papilio-av`](https://github.com/PapilioAPI/papilio-av) |
 | ابزارهای برنامه | [`papilio-helpers`](https://github.com/PapilioAPI/papilio-helpers) · [`papilio-cli`](https://github.com/PapilioAPI/papilio-cli) · [`papilio-security`](https://github.com/PapilioAPI/papilio-security) · [`papilio-locale`](https://github.com/PapilioAPI/papilio-locale) · [`papilio-tabular`](https://github.com/PapilioAPI/papilio-tabular) |
 | محاسبات | [`numpilio`](https://github.com/PapilioAPI/numpilio) · [`wingpilio`](https://github.com/PapilioAPI/wingpilio) |
-| انتشار | [`papilio-flow`](https://github.com/PapilioAPI/papilio-flow) |
 
 <!-- family:end -->
+
+گردش‌کارهای تست و انتشار در [Papilio Flow](https://github.com/PapilioAPI/papilio-flow) نگهداری می‌شوند.
 
 برای نگاشت اشیا از [`papilio_helpers.mapper`](https://github.com/PapilioAPI/papilio-helpers/blob/main/docs/mapper.md) استفاده کنید.
 
