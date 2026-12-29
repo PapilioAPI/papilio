@@ -73,3 +73,14 @@ their inputs. The merge preserves independent edits and reports conflicting chan
 deletions. It excludes application code, live settings and custom platform implementations.
 A project without a baseline can use `--templates --adopt` to preview adoption and add
 `--apply` only if all managed files match the current generator exactly.
+
+## Updating a 0.0.1 project
+
+Updating the CLI alone leaves generated Python files untouched. Review the
+template diff and update the project's dependencies before starting a worker.
+For SQLAlchemy use `papilio-sqlalchemy[dishka]>=0.0.2,<0.2`. For Litestar
+use `papilio-litestar[dishka]>=0.0.2,<0.2`. For FastStream
+keep the chosen broker extras and include `dishka` on `papilio-faststream`.
+Run `papilio install` after changing the manifest. See
+[session and cache configuration](architecture.md#sqlalchemy-sessions)
+for the optional settings.

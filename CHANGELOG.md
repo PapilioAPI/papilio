@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.0.2
+
+- Bind the requested SQLAlchemy session to `tx` and pass pool and session options to their respective owners. Outbox only receives engine options.
+- Make Python object caching opt-in for Redis. Bind the selected cache for Taskiq tasks, FastStream subscribers and aiogram polling.
+- Install FastStream injection dependencies and support Dishka and message injection on in-memory Taskiq runners.
+- Generate clean imports and typed settings factories. Litestar resolves the shared verifier through the default Dishka guard.
+
 ## 0.0.1
 
 - Generate auth bindings with `papilio_http.auth` and offer the `archive` extra on `papilio-files`.
