@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "papilio"
-version = "0.1.0"
+version = "0.0.1"
 description = "Application framework for the Papilio ecosystem"
 readme = "README.md"
 license = "MIT"
@@ -18,7 +18,7 @@ dependencies = [
     "tomlkit>=0.13,<1",
     "ruamel.yaml>=0.18,<0.20",
     "jinja2>=3.1.6,<4",
-    "papilio-cli>=0.1.0,<0.2",
+    "papilio-cli>=0.0.1,<0.2",
     "rich>=14.1,<16",
     "typer>=0.27,<1",
 ]

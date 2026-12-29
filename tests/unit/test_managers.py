@@ -25,7 +25,7 @@ def test_native_locked_install(tmp_path: Path, manager: Manager, expected: tuple
 
 
 def test_catalog_is_used_only_for_known_packages() -> None:
-    assert dependency("Papilio_Cli[dishka]") == "papilio-cli[dishka]>=0.1.0,<0.2"
+    assert dependency("Papilio_Cli[dishka]") == "papilio-cli[dishka]>=0.0.1,<0.2"
     assert dependency("papilio-cli==0.1.0") == "papilio-cli==0.1.0"
     assert dependency("some-sdk[api]") == "some-sdk[api]"
     with pytest.raises(ValueError, match="Unsupported extras"):

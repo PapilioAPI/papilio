@@ -6,7 +6,7 @@ from pathlib import Path
 from tomllib import loads
 
 ROOT = Path(__file__).parent
-VERSION = ">=0.1.0,<0.2"
+VERSION = ">=0.0.1,<0.2"
 
 
 @dataclass(frozen=True)

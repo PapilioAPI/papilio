@@ -80,7 +80,7 @@ def test_merge_unions_extras_without_replacing_pin() -> None:
 
 @pytest.mark.parametrize(
     "spec",
-    ["<0.1.0", "==0.2.0", ">=1", "; python_version < '3.12'", " @ https://example.com/archive.whl"],
+    ["<0.0.1", "==0.2.0", ">=1", "; python_version < '3.12'", " @ https://example.com/archive.whl"],
 )
 def test_conflicting_requirements_need_review(spec: str) -> None:
     with pytest.raises(ValueError):
