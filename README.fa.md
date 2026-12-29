@@ -1,23 +1,36 @@
-<div align="center">
+<div align="center" dir="rtl">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.svg">
     <img src="assets/banner-light.svg" width="1120" alt="Papilio">
   </picture>
   <h1>Papilio</h1>
+  <p dir="ltr">
+    <a href="https://github.com/PapilioAPI/papilio/blob/main/CHANGELOG.md"><img alt="Repository version 0.1.0" src="https://img.shields.io/badge/version-0.1.0-2458B8"></a>
+    <a href="https://pypi.org/project/papilio/"><img alt="PyPI" src="https://img.shields.io/pypi/v/papilio?color=2458B8"></a>
+    <a href="https://t.me/papilio_framework"><img alt="Papilio Telegram channel" src="https://img.shields.io/badge/Telegram-Papilio-26A5E4?logo=telegram&amp;logoColor=white"></a>
+    <a href="https://pypi.org/project/papilio/"><img alt="Python 3.11+" src="https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&amp;logoColor=white"></a>
+    <a href="https://github.com/PapilioAPI/papilio/blob/main/LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-7C3AED"></a>
+  </p>
+  <p>
+    <a href="https://github.com/PapilioAPI/papilio/tree/main/docs">مستندات</a> ·
+    <a href="https://github.com/PapilioAPI/papilio/releases">انتشارها</a> ·
+    <a href="https://github.com/PapilioAPI/papilio/blob/main/CHANGELOG.md">تغییرات</a> ·
+    <a href="https://github.com/PapilioAPI/papilio/blob/main/CONTRIBUTING.md">مشارکت</a> ·
+    <a href="https://github.com/PapilioAPI/papilio/issues">گزارش مشکل</a> ·
+    <a href="https://github.com/PapilioAPI/papilio/blob/main/README.md">English</a>
+  </p>
 </div>
 
-[English](README.md) · [راهنما](docs/README.md) · [معماری](#راهاندازی-پروژه) · [تغییرات](CHANGELOG.md) · [مشارکت](CONTRIBUTING.md) · [MIT](LICENSE)
+<div dir="rtl">
 
 پروژهٔ پایتون را از اپ‌های مستقل بسازید. کد هر قابلیت در `apps/`، تنظیمات و اتصال ابزارهای مشترک در `platform/` و نقطهٔ شروع هر پردازه در `boot/` قرار می‌گیرد.
 
-## اجرای پروژه از سورس
+## شروع سریع
 
-نام بسته برای نصب، نام ماژول پایتون و دستور ترمینال هر سه `papilio` هستند.
-از پایتون ۳٫۱۱ یا بالاتر و محیطی با دسترسی به wheelهای هماهنگ خانوادهٔ Papilio
-استفاده کنید. دستورها را در پوشهٔ فریمورک شروع کنید.
+<div dir="ltr">
 
 ```bash
-python -m pip install -e .
+python -m pip install papilio
 papilio --version
 papilio new orders --api fastapi
 cd orders
@@ -26,6 +39,8 @@ papilio add feature refunds --app billing --with api,services,postgres
 papilio install --dry-run
 papilio install
 ```
+
+</div>
 
 محیط مجازی پروژهٔ ساخته‌شده را فعال کنید و `orders run api` را اجرا کنید.
 حالا [مستندات API](http://127.0.0.1:8000/docs) در دسترس است.
@@ -39,6 +54,8 @@ papilio install
 
 پیکان‌های پیوسته جهت وابستگی را نشان می‌دهند. پیکان نقطه‌چین نشان‌دهندهٔ
 کشف ماژول‌ها در زمان راه‌اندازی است. فقط فرایندهای انتخاب‌شده در Procfile قرار می‌گیرند.
+
+<div dir="ltr">
 
 ```mermaid
 flowchart TD
@@ -58,6 +75,8 @@ flowchart TD
     provider --> libs
 ```
 
+</div>
+
 هر فرایند منابع خودش را مدیریت می‌کند. Providerهای پلتفرم اتصال ابزارها را
 برقرار می‌کنند و Provider هر اپ، سرویس را به قراردادش متصل می‌کند.
 انتخاب‌های سازنده در `pyproject.toml` و تنظیمات اجرا در `config.yml` و متغیرهای محیطی قرار دارند.
@@ -66,6 +85,8 @@ flowchart TD
 
 هر اپ پوشهٔ خودش را زیر `orders/apps/` دارد. هنگام ساخت اپ بخش‌های لازم را
 انتخاب می‌کنید. نمودار زیر یک نمونه برای اپ صورتحساب است.
+
+<div dir="ltr">
 
 ```mermaid
 flowchart LR
@@ -79,11 +100,15 @@ flowchart LR
     bindings --> db
 ```
 
+</div>
+
 ## انتخاب ابزارها
 
 فقط بخش‌های مورد نیاز را انتخاب کنید. برای پیش‌نمایش هر تغییر از `--dry-run`
 استفاده کنید. دستور `add package` وابستگی را ثبت می‌کند. افزودن یک integration
 می‌تواند تنظیمات، Provider و نقطهٔ شروع فرایند را هم بسازد.
+
+<div dir="ltr">
 
 ```bash
 papilio list
@@ -100,20 +125,27 @@ papilio add package papilio-http --extra search
 papilio install --dry-run
 ```
 
+</div>
+
 ## ابزارهای اکوسیستم
 
 دستور `papilio list` گزینه‌های اجرا و امکانات اختیاری بسته‌ها را نشان می‌دهد.
 
+<!-- family:start -->
+
 | بخش | بسته‌ها |
 | --- | --- |
-| وب و دسترسی | [`papilio-http`](https://github.com/PapilioAPI/papilio-http), [`papilio-fastapi`](https://github.com/PapilioAPI/papilio-fastapi), [`papilio-litestar`](https://github.com/PapilioAPI/papilio-litestar) |
-| پایگاه داده | [`papilio-sql`](https://github.com/PapilioAPI/papilio-sql), [`papilio-sqlalchemy`](https://github.com/PapilioAPI/papilio-sqlalchemy), [`papilio-tortoise`](https://github.com/PapilioAPI/papilio-tortoise), [`papilio-oxyde`](https://github.com/PapilioAPI/papilio-oxyde) |
-| تسک و پیام | [`papilio-taskiq`](https://github.com/PapilioAPI/papilio-taskiq), [`papilio-celery`](https://github.com/PapilioAPI/papilio-celery), [`papilio-faststream`](https://github.com/PapilioAPI/papilio-faststream) |
-| دادهٔ مشترک و کش | [`papilio-redis`](https://github.com/PapilioAPI/papilio-redis), [`papilio-cache`](https://github.com/PapilioAPI/papilio-cache) |
-| جست‌وجو، بردار و گراف | [`papilio-es`](https://github.com/PapilioAPI/papilio-es), [`papilio-ts`](https://github.com/PapilioAPI/papilio-ts), [`papilio-qdrant`](https://github.com/PapilioAPI/papilio-qdrant), [`papilio-chroma`](https://github.com/PapilioAPI/papilio-chroma), [`papilio-neo4j`](https://github.com/PapilioAPI/papilio-neo4j) |
-| فایل و ذخیره‌سازی | [`papilio-files`](https://github.com/PapilioAPI/papilio-files), [`papilio-storage`](https://github.com/PapilioAPI/papilio-storage), [`papilio-docs`](https://github.com/PapilioAPI/papilio-docs), [`papilio-pdf`](https://github.com/PapilioAPI/papilio-pdf), [`papilio-image`](https://github.com/PapilioAPI/papilio-image), [`papilio-av`](https://github.com/PapilioAPI/papilio-av) |
-| ابزارهای برنامه | [`papilio-helpers`](https://github.com/PapilioAPI/papilio-helpers), [`papilio-cli`](https://github.com/PapilioAPI/papilio-cli), [`papilio-security`](https://github.com/PapilioAPI/papilio-security), [`papilio-locale`](https://github.com/PapilioAPI/papilio-locale), [`papilio-tabular`](https://github.com/PapilioAPI/papilio-tabular) |
-| محاسبات و کوئری | [`numpilio`](https://github.com/PapilioAPI/numpilio), [`wings`](https://github.com/PapilioAPI/wingpilio) |
+| وب و دسترسی | [`papilio-http`](https://github.com/PapilioAPI/papilio-http) · [`papilio-fastapi`](https://github.com/PapilioAPI/papilio-fastapi) · [`papilio-litestar`](https://github.com/PapilioAPI/papilio-litestar) |
+| پایگاه داده | [`papilio-sql`](https://github.com/PapilioAPI/papilio-sql) · [`papilio-sqlalchemy`](https://github.com/PapilioAPI/papilio-sqlalchemy) · [`papilio-tortoise`](https://github.com/PapilioAPI/papilio-tortoise) · [`papilio-oxyde`](https://github.com/PapilioAPI/papilio-oxyde) |
+| تسک و پیام | [`papilio-taskiq`](https://github.com/PapilioAPI/papilio-taskiq) · [`papilio-celery`](https://github.com/PapilioAPI/papilio-celery) · [`papilio-faststream`](https://github.com/PapilioAPI/papilio-faststream) |
+| دادهٔ مشترک و کش | [`papilio-redis`](https://github.com/PapilioAPI/papilio-redis) · [`papilio-cache`](https://github.com/PapilioAPI/papilio-cache) |
+| جست‌وجو، بردار و گراف | [`papilio-es`](https://github.com/PapilioAPI/papilio-es) · [`papilio-ts`](https://github.com/PapilioAPI/papilio-ts) · [`papilio-qdrant`](https://github.com/PapilioAPI/papilio-qdrant) · [`papilio-chroma`](https://github.com/PapilioAPI/papilio-chroma) · [`papilio-neo4j`](https://github.com/PapilioAPI/papilio-neo4j) |
+| فایل و ذخیره‌سازی | [`papilio-files`](https://github.com/PapilioAPI/papilio-files) · [`papilio-storage`](https://github.com/PapilioAPI/papilio-storage) · [`papilio-docs`](https://github.com/PapilioAPI/papilio-docs) · [`papilio-pdf`](https://github.com/PapilioAPI/papilio-pdf) · [`papilio-image`](https://github.com/PapilioAPI/papilio-image) · [`papilio-av`](https://github.com/PapilioAPI/papilio-av) |
+| ابزارهای برنامه | [`papilio-helpers`](https://github.com/PapilioAPI/papilio-helpers) · [`papilio-cli`](https://github.com/PapilioAPI/papilio-cli) · [`papilio-security`](https://github.com/PapilioAPI/papilio-security) · [`papilio-locale`](https://github.com/PapilioAPI/papilio-locale) · [`papilio-tabular`](https://github.com/PapilioAPI/papilio-tabular) |
+| محاسبات | [`numpilio`](https://github.com/PapilioAPI/numpilio) · [`wingpilio`](https://github.com/PapilioAPI/wingpilio) |
+| انتشار | [`papilio-flow`](https://github.com/PapilioAPI/papilio-flow) |
+
+<!-- family:end -->
 
 برای نگاشت اشیا از [`papilio_helpers.mapper`](https://github.com/PapilioAPI/papilio-helpers/blob/main/docs/mapper.md) استفاده کنید.
 
@@ -126,15 +158,17 @@ papilio install --dry-run
 با `papilio doctor` پروژه را آفلاین بررسی کنید. برای نصب ابزارهای توسعه
 `papilio install --group dev` و سپس برای بررسی کد `papilio check` را اجرا کنید.
 با `papilio reset platform --file boot/config.py` پیش‌نمایش بازیابی را ببینید.
-[راهنمای بررسی و بازیابی](docs/maintenance.md) محدودهٔ بررسی و پشتیبان‌گیری را توضیح می‌دهد.
+[راهنمای بررسی و بازیابی](https://github.com/PapilioAPI/papilio/blob/main/docs/maintenance.md) محدودهٔ بررسی و پشتیبان‌گیری را توضیح می‌دهد.
 
 با `papilio update --diff` تغییر وابستگی‌ها و با `papilio update --templates --diff`
 تغییر قالب‌های اجرایی را جداگانه بررسی کنید. روش بررسی و اعمال تغییرات در
-[راهنمای Update](docs/update.md) آمده است.
+[راهنمای Update](https://github.com/PapilioAPI/papilio/blob/main/docs/update.md) آمده است.
 
 ## Agentها و ابزارهای توسعه
 
 راهنمای پروژه را نصب کنید و پیش از اجرای Agent، محدودهٔ کار را ببینید.
+
+<div dir="ltr">
 
 ```bash
 papilio add agents codex claude --skills
@@ -144,5 +178,13 @@ papilio agent plan feature invoices --app billing --agent codex
 papilio add tool graphify ast-grep --dry-run
 ```
 
-[راهنمای Agentها و ابزارها](docs/agents.md) روش اجرای کار، ادامهٔ نشست،
+</div>
+
+[راهنمای Agentها و ابزارها](https://github.com/PapilioAPI/papilio/blob/main/docs/agents.md) روش اجرای کار، ادامهٔ نشست،
 بازبینی و اعمال تغییرات را توضیح می‌دهد.
+
+## مجوز
+
+کد این پروژه با [مجوز MIT](https://github.com/PapilioAPI/papilio/blob/main/LICENSE) منتشر می‌شود.
+
+</div>

@@ -4,20 +4,29 @@
     <img src="assets/banner-light.svg" width="1120" alt="Papilio">
   </picture>
   <h1>Papilio</h1>
+  <p dir="ltr">
+    <a href="https://github.com/PapilioAPI/papilio/blob/main/CHANGELOG.md"><img alt="Repository version 0.1.0" src="https://img.shields.io/badge/version-0.1.0-2458B8"></a>
+    <a href="https://pypi.org/project/papilio/"><img alt="PyPI" src="https://img.shields.io/pypi/v/papilio?color=2458B8"></a>
+    <a href="https://t.me/papilio_framework"><img alt="Papilio Telegram channel" src="https://img.shields.io/badge/Telegram-Papilio-26A5E4?logo=telegram&amp;logoColor=white"></a>
+    <a href="https://pypi.org/project/papilio/"><img alt="Python 3.11+" src="https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&amp;logoColor=white"></a>
+    <a href="https://github.com/PapilioAPI/papilio/blob/main/LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-7C3AED"></a>
+  </p>
+  <p>
+    <a href="https://github.com/PapilioAPI/papilio/tree/main/docs">Documentation</a> ·
+    <a href="https://github.com/PapilioAPI/papilio/releases">Releases</a> ·
+    <a href="https://github.com/PapilioAPI/papilio/blob/main/CHANGELOG.md">Changelog</a> ·
+    <a href="https://github.com/PapilioAPI/papilio/blob/main/CONTRIBUTING.md">Contributing</a> ·
+    <a href="https://github.com/PapilioAPI/papilio/issues">Issues</a> ·
+    <a href="https://github.com/PapilioAPI/papilio/blob/main/README.fa.md">فارسی</a>
+  </p>
 </div>
-
-[فارسی](README.fa.md) · [Guides](docs/README.md) · [Architecture](#how-the-project-starts) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [MIT](LICENSE)
 
 Build a Python project around independent apps. Put each feature in `apps/`, configure shared integrations in `platform/` and start the processes you choose from `boot/`.
 
-## Run a project from this checkout
-
-The distribution, Python package and command share the name `papilio`.
-Use Python 3.11 or newer and an environment with access to the matching Papilio wheels.
-Run these commands from the framework checkout.
+## Quickstart
 
 ```bash
-python -m pip install -e .
+python -m pip install papilio
 papilio --version
 papilio new orders --api fastapi
 cd orders
@@ -36,26 +45,7 @@ can run independently of the generator.
 
 ## How the project starts
 
-Solid arrows follow dependencies. The dotted arrow marks startup discovery.
-Only selected processes appear in the Procfile.
-
-```mermaid
-flowchart TD
-    entry["app.py"] --> cli["boot/cli.py"]
-    cli --> proc["boot/Procfile"]
-    cli --> discovery["boot/discovery.py"]
-    factories["boot/api.py · stream.py · tasks.py"] --> discovery
-    factories --> config["boot/config.py"]
-    factories --> container["boot/container.py"]
-    container --> discovery
-    container --> provider["platform/*/provider.py"]
-    config --> settings["platform/*/config.py"]
-    discovery -.-> apps["apps/*"]
-    provider --> settings
-    apps --> platform["platform/*"]
-    apps --> libs["Papilio packages"]
-    provider --> libs
-```
+[View the startup diagram](https://github.com/PapilioAPI/papilio/blob/main/docs/architecture.md#startup). The Procfile includes only the selected processes.
 
 Each process owns its resources. Platform providers connect integrations.
 App providers bind services to contracts. The project keeps generator selections
@@ -64,19 +54,7 @@ in `pyproject.toml` and runtime settings in `config.yml` and the environment.
 ## Where a feature lives
 
 Each app owns a directory under `orders/apps/`. Select its sections when
-creating it. The diagram shows one way to implement a billing feature.
-
-```mermaid
-flowchart LR
-    api["billing/api"] --> contracts["billing/contracts"]
-    cli["billing/cli"] --> contracts
-    services["billing/services"] --> contracts
-    services --> domain["billing/domain"]
-    db["billing/postgres"] --> domain
-    contracts --> domain
-    bindings["billing/providers.py"] --> services
-    bindings --> db
-```
+creating it. [See how the billing app connects services and adapters](https://github.com/PapilioAPI/papilio/blob/main/docs/architecture.md#app-boundaries).
 
 ## Choose integrations
 
@@ -103,16 +81,21 @@ papilio install --dry-run
 
 Use `papilio list` to distinguish supported runtime choices from package extras.
 
+<!-- family:start -->
+
 | Area | Packages |
 | --- | --- |
-| HTTP and auth | [`papilio-http`](https://github.com/PapilioAPI/papilio-http), [`papilio-fastapi`](https://github.com/PapilioAPI/papilio-fastapi), [`papilio-litestar`](https://github.com/PapilioAPI/papilio-litestar) |
-| Database | [`papilio-sql`](https://github.com/PapilioAPI/papilio-sql), [`papilio-sqlalchemy`](https://github.com/PapilioAPI/papilio-sqlalchemy), [`papilio-tortoise`](https://github.com/PapilioAPI/papilio-tortoise), [`papilio-oxyde`](https://github.com/PapilioAPI/papilio-oxyde) |
-| Tasks and messages | [`papilio-taskiq`](https://github.com/PapilioAPI/papilio-taskiq), [`papilio-celery`](https://github.com/PapilioAPI/papilio-celery), [`papilio-faststream`](https://github.com/PapilioAPI/papilio-faststream) |
-| State and caching | [`papilio-redis`](https://github.com/PapilioAPI/papilio-redis), [`papilio-cache`](https://github.com/PapilioAPI/papilio-cache) |
-| Search, vectors and graphs | [`papilio-es`](https://github.com/PapilioAPI/papilio-es), [`papilio-ts`](https://github.com/PapilioAPI/papilio-ts), [`papilio-qdrant`](https://github.com/PapilioAPI/papilio-qdrant), [`papilio-chroma`](https://github.com/PapilioAPI/papilio-chroma), [`papilio-neo4j`](https://github.com/PapilioAPI/papilio-neo4j) |
-| Files and storage | [`papilio-files`](https://github.com/PapilioAPI/papilio-files), [`papilio-storage`](https://github.com/PapilioAPI/papilio-storage), [`papilio-docs`](https://github.com/PapilioAPI/papilio-docs), [`papilio-pdf`](https://github.com/PapilioAPI/papilio-pdf), [`papilio-image`](https://github.com/PapilioAPI/papilio-image), [`papilio-av`](https://github.com/PapilioAPI/papilio-av) |
-| Application utilities | [`papilio-helpers`](https://github.com/PapilioAPI/papilio-helpers), [`papilio-cli`](https://github.com/PapilioAPI/papilio-cli), [`papilio-security`](https://github.com/PapilioAPI/papilio-security), [`papilio-locale`](https://github.com/PapilioAPI/papilio-locale), [`papilio-tabular`](https://github.com/PapilioAPI/papilio-tabular) |
-| Computation and queries | [`numpilio`](https://github.com/PapilioAPI/numpilio), [`wings`](https://github.com/PapilioAPI/wingpilio) |
+| HTTP and auth | [`papilio-http`](https://github.com/PapilioAPI/papilio-http) · [`papilio-fastapi`](https://github.com/PapilioAPI/papilio-fastapi) · [`papilio-litestar`](https://github.com/PapilioAPI/papilio-litestar) |
+| Database | [`papilio-sql`](https://github.com/PapilioAPI/papilio-sql) · [`papilio-sqlalchemy`](https://github.com/PapilioAPI/papilio-sqlalchemy) · [`papilio-tortoise`](https://github.com/PapilioAPI/papilio-tortoise) · [`papilio-oxyde`](https://github.com/PapilioAPI/papilio-oxyde) |
+| Tasks and events | [`papilio-taskiq`](https://github.com/PapilioAPI/papilio-taskiq) · [`papilio-celery`](https://github.com/PapilioAPI/papilio-celery) · [`papilio-faststream`](https://github.com/PapilioAPI/papilio-faststream) |
+| State and caching | [`papilio-redis`](https://github.com/PapilioAPI/papilio-redis) · [`papilio-cache`](https://github.com/PapilioAPI/papilio-cache) |
+| Search and graphs | [`papilio-es`](https://github.com/PapilioAPI/papilio-es) · [`papilio-ts`](https://github.com/PapilioAPI/papilio-ts) · [`papilio-qdrant`](https://github.com/PapilioAPI/papilio-qdrant) · [`papilio-chroma`](https://github.com/PapilioAPI/papilio-chroma) · [`papilio-neo4j`](https://github.com/PapilioAPI/papilio-neo4j) |
+| File processing | [`papilio-files`](https://github.com/PapilioAPI/papilio-files) · [`papilio-storage`](https://github.com/PapilioAPI/papilio-storage) · [`papilio-docs`](https://github.com/PapilioAPI/papilio-docs) · [`papilio-pdf`](https://github.com/PapilioAPI/papilio-pdf) · [`papilio-image`](https://github.com/PapilioAPI/papilio-image) · [`papilio-av`](https://github.com/PapilioAPI/papilio-av) |
+| Application tools | [`papilio-helpers`](https://github.com/PapilioAPI/papilio-helpers) · [`papilio-cli`](https://github.com/PapilioAPI/papilio-cli) · [`papilio-security`](https://github.com/PapilioAPI/papilio-security) · [`papilio-locale`](https://github.com/PapilioAPI/papilio-locale) · [`papilio-tabular`](https://github.com/PapilioAPI/papilio-tabular) |
+| Computation | [`numpilio`](https://github.com/PapilioAPI/numpilio) · [`wingpilio`](https://github.com/PapilioAPI/wingpilio) |
+| Releases | [`papilio-flow`](https://github.com/PapilioAPI/papilio-flow) |
+
+<!-- family:end -->
 
 For object mapping, import `to` from [`papilio_helpers.mapper`](https://github.com/PapilioAPI/papilio-helpers/blob/main/docs/mapper.md).
 
@@ -125,11 +108,10 @@ For ZIP or TAR, import [`papilio_files.archive`](https://github.com/PapilioAPI/p
 Run `papilio doctor` to inspect the project offline. Install the optional
 development group with `papilio install --group dev` and run `papilio check`.
 Preview recovery with `papilio reset platform --file boot/config.py`.
-See [Checks and recovery](docs/maintenance.md) for scopes and backups.
+See [Checks and recovery](https://github.com/PapilioAPI/papilio/blob/main/docs/maintenance.md) for scopes and backups.
 
-Use `papilio update --diff` to review dependency changes. Use `papilio update
---templates --diff` separately to inspect generated runtime changes.
-See [Update](docs/update.md) for verification and application.
+Use `papilio update --diff` to review dependency changes. Use `papilio update --templates --diff` separately to inspect generated runtime changes.
+See [Update](https://github.com/PapilioAPI/papilio/blob/main/docs/update.md) for verification and application.
 
 ## Agents and tools
 
@@ -143,5 +125,9 @@ papilio agent plan feature invoices --app billing --agent codex
 papilio add tool graphify ast-grep --dry-run
 ```
 
-See [Agents and tools](docs/agents.md) for client support, running a plan,
+See [Agents and tools](https://github.com/PapilioAPI/papilio/blob/main/docs/agents.md) for client support, running a plan,
 reviewing its diff and applying scoped edits.
+
+## License
+
+This project is distributed under the [MIT License](https://github.com/PapilioAPI/papilio/blob/main/LICENSE).
