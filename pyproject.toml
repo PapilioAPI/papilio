@@ -41,6 +41,17 @@ Changelog = "https://github.com/PapilioAPI/papilio/blob/main/CHANGELOG.md"
 Issues = "https://github.com/PapilioAPI/papilio/issues"
 
 [dependency-groups]
+test = [
+    "pytest>=9,<10",
+    "papilio-helpers[settings-dishka,settings-yaml]>=0.0.1,<0.2",
+    "papilio-cli[dishka]>=0.0.1,<0.2",
+    "papilio-redis[dishka]>=0.0.1,<0.2",
+    "papilio-cache[memory,redis,layered]>=0.0.1,<0.2",
+    "papilio-taskiq[dishka]>=0.0.1,<0.2",
+    "papilio-faststream[dishka,nats-dishka]>=0.0.1,<0.2",
+    "aiosqlite>=0.20,<1; python_version >= '3.13'",
+    "papilio-sqlalchemy[dishka]>=0.0.2,<0.2; python_version >= '3.13'",
+]
 build = ["build>=1.2,<2", "twine>=6,<8"]
 dev = [
     { include-group = "build" },
