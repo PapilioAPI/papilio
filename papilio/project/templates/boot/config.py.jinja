@@ -17,5 +17,9 @@ class Config(Settings):
     )
 {% for key in configs %}
 {% set cls = key.title().replace('_', '') + 'Config' %}
+{% if key in ("bot", "storage") %}
+    {{ key }}: {{ cls }} = Field(default_factory=lambda: {{ cls }}.model_validate({}))
+{% else %}
     {{ key }}: {{ cls }} = Field(default_factory={{ cls }})
+{% endif %}
 {% endfor %}

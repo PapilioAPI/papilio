@@ -3,7 +3,10 @@ from collections.abc import Callable, Generator
 from types import ModuleType
 
 from dishka import Provider, Scope
-from papilio_celery.brokers.{{ options.module }} import {{ cls }}App, {{ cls }}Router
+from papilio_celery.brokers.{{ options.module }} import (
+    {{ cls }}App,
+    {{ cls }}Router,
+)
 
 from .config import Config
 
@@ -22,7 +25,9 @@ def application(config: Config, modules: dict[str, list[ModuleType]]) -> {{ cls 
     return app
 
 
-def providers(config: Config, modules: Callable[[], dict[str, list[ModuleType]]]) -> tuple[Provider, ...]:
+def providers(
+    config: Config, modules: Callable[[], dict[str, list[ModuleType]]],
+) -> tuple[Provider, ...]:
     provider = Provider(scope=Scope.APP, component="{{ choice.component }}")
 
     @provider.provide

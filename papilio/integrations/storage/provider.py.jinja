@@ -2,11 +2,13 @@
 {% if 's3' in backends %}
 from collections.abc import AsyncGenerator
 
+from dishka import Provider, Scope
 from papilio_storage.aio import Storage
+{% else %}
+from dishka import Provider
 {% endif %}
-from dishka import Provider{{ ', Scope' if 's3' in backends else '' }}
 
-from .config import Config{{ ', Local' if 'local' in backends else '' }}{{ ', S3' if 's3' in backends else '' }}
+from .config import {{ 'S3, ' if 's3' in backends else '' }}Config{{ ', Local' if 'local' in backends else '' }}
 {% if 'local' in backends %}
 
 
