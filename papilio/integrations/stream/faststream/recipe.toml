@@ -1,5 +1,5 @@
 group = "stream"
-requires = []
+requires = ["papilio-faststream[dishka]"]
 
 [variants."rabbit"]
 module = "rabbit"

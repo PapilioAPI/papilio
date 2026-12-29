@@ -1,19 +1,31 @@
+{% set relay = 'outbox' in slots and slot == 'stream' %}
+{% if 'cache' in slots %}
+from collections.abc import Awaitable, Callable
+from typing import Any
+
+from faststream import BaseMiddleware{{ ', FastStream' if relay else '' }}
+from faststream.message import StreamMessage
+from papilio_cache import CacheBackend, cache
+{% elif relay %}
+from faststream import FastStream
+{% endif %}
 from papilio_faststream.brokers.{{ options.module }} import {{ options.type }}App, {{ options.type }}Router
 from papilio_faststream.dependencies.dishka import FastStreamProvider, setup_dishka
-from papilio_helpers.discovery import objects
 {% if choice.results %}
 from papilio_faststream.results import ResultMiddleware
-from papilio_redis import Client
-
-from {{ package }}.platform.{{ slot }}.provider import backend
 {% endif %}
-{% if 'outbox' in slots and slot == 'stream' %}
-from faststream import FastStream
+from papilio_helpers.discovery import objects
+{% if choice.results %}
+from papilio_redis import Client
+{% endif %}
+{% if relay %}
 from papilio_sqlalchemy import create_async_engine
+{% endif %}
 
+{% if relay %}
 from {{ package }}.platform.stream.outbox import outbox
 {% endif %}
-from {{ package }}.platform.{{ slot }}.provider import build
+from {{ package }}.platform.{{ slot }}.provider import {{ 'backend, ' if choice.results else '' }}build
 
 from .config import Config
 from .container import container
@@ -28,8 +40,24 @@ def worker() -> {{ options.type }}App:
             for router in objects(module, {{ options.type }}Router):
                 app.include_router(router)
     if not any(broker.subscribers for broker in app.brokers):
-        raise ValueError("Register a {{ options.type }}Router with @router.subscriber in apps/<app>/{{ discovery.get(slot, slot) }}/.")
+        raise ValueError(
+            "Register a {{ options.type }}Router with @router.subscriber "
+            "in apps/<app>/{{ discovery.get(slot, slot) }}/."
+        )
     resources = container(config, FastStreamProvider())
+{% if 'cache' in slots %}
+
+    class CacheMiddleware(BaseMiddleware):
+        async def consume_scope(
+            self,
+            call_next: Callable[[StreamMessage[Any]], Awaitable[Any]],
+            msg: StreamMessage[Any],
+        ) -> Any:
+            with cache.bind(await resources.get(CacheBackend)):
+                return await call_next(msg)
+
+    app.add_middleware(CacheMiddleware)
+{% endif %}
 {% if choice.results %}
     store = backend(config.{{ slot }}, config.redis.client)
     app.add_middleware(ResultMiddleware(store))
@@ -41,13 +69,13 @@ def worker() -> {{ options.type }}App:
 {% endif %}
     setup_dishka(resources, app, finalize_container=True)
     return app
-{% if 'outbox' in slots and slot == 'stream' %}
+{% if relay %}
 
 
 def relay() -> FastStream:
     config = Config()
     target = build(config.stream)
-    engine = create_async_engine(config.db.url, **config.db.options)
+    engine = create_async_engine(config.db.url, **config.db.engine_options())
     app = outbox.create_relay(engine, target=target)
     app.after_shutdown(engine.dispose)
     return app

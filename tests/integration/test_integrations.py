@@ -29,6 +29,10 @@ def test_every_recipe_generates_compilable_files(project: Path, key: str) -> Non
     for path, text in files.items():
         if path.suffix == ".py":
             compile(text, str(path), "exec")
+    if group == "stream":
+        dependencies = loads((project / "pyproject.toml").read_text())["project"]["dependencies"]
+        stream = next(Requirement(d) for d in dependencies if d.startswith("papilio-faststream"))
+        assert {"cli", "dishka"} <= stream.extras
     if group in {"tasks", "stream"}:
         assert not any("apps" in path.parts for path in files)
         processes = files.get(Path("shop/boot/Procfile"), "")

@@ -10,17 +10,18 @@ from papilio_faststream.results.redis import RedisResultBackend
 from papilio_redis import Client
 {% endif %}
 from dishka import Provider
-from papilio_faststream.brokers.{{ options.module }} import {{ cls }}App, {{ broker }}Broker
+from papilio_faststream.brokers.{{ options.module }} import {{ [cls ~ "App", broker ~ "Broker"] | sort | join(", ") }}
 from papilio_faststream.brokers.{{ options.module }}.dishka import {{ cls }}ProducerProvider
 {% if 'outbox' in slots and slot == 'stream' %}
 from papilio_faststream.outbox.postgresql.dishka import OutboxWriterProvider
 from papilio_sqlalchemy import AsyncSession
 from sqlalchemy.ext.asyncio import AsyncSession as NativeSession
-
-from .outbox import outbox
 {% endif %}
 
 from .config import Config
+{% if 'outbox' in slots and slot == 'stream' %}
+from .outbox import outbox
+{% endif %}
 
 
 def build(config: Config) -> {{ cls }}App:
