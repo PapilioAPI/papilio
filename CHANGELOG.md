@@ -11,7 +11,7 @@
 - Restore project agent profiles and isolated Graphify and ast-grep commands.
 - Add seven reusable skills, local prompts, scoped plans and explicit client runs.
 - Review proposed edits before applying them to unchanged project inputs.
-- Use `papilio` for the distribution, Python package and CLI.
+- Install the framework with `pip install papilio-eco`. The Python package and CLI are both named `papilio`.
 - Report the installed version with `papilio --version` or `papilio -V`.
 
 The entries below describe the previous release series.

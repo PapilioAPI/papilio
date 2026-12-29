@@ -1,14 +1,14 @@
 <div align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.svg">
-    <img src="assets/banner-light.svg" width="1120" alt="Papilio">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/PapilioAPI/papilio/main/assets/banner-dark.svg">
+    <img src="https://raw.githubusercontent.com/PapilioAPI/papilio/main/assets/banner-light.svg" width="1120" alt="Papilio">
   </picture>
   <h1>Papilio</h1>
   <p dir="ltr">
     <a href="https://github.com/PapilioAPI/papilio/blob/main/CHANGELOG.md"><img alt="Repository version 0.0.1" src="https://img.shields.io/badge/version-0.0.1-2458B8"></a>
-    <a href="https://pypi.org/project/papilio/"><img alt="PyPI" src="https://img.shields.io/pypi/v/papilio?color=2458B8"></a>
+    <a href="https://pypi.org/project/papilio-eco/"><img alt="PyPI" src="https://img.shields.io/pypi/v/papilio-eco?color=2458B8"></a>
     <a href="https://t.me/papilio_framework"><img alt="Papilio Telegram channel" src="https://img.shields.io/badge/Telegram-Papilio-26A5E4?logo=telegram&amp;logoColor=white"></a>
-    <a href="https://pypi.org/project/papilio/"><img alt="Python 3.11+" src="https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&amp;logoColor=white"></a>
+    <a href="https://pypi.org/project/papilio-eco/"><img alt="Python 3.11+" src="https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&amp;logoColor=white"></a>
     <a href="https://github.com/PapilioAPI/papilio/blob/main/LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-7C3AED"></a>
   </p>
   <p>
@@ -26,7 +26,7 @@ Build a Python project around independent apps. Put each feature in `apps/`, con
 ## Quickstart
 
 ```bash
-python -m pip install papilio
+python -m pip install papilio-eco
 papilio --version
 papilio new orders --api fastapi
 cd orders
