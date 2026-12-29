@@ -7,11 +7,11 @@ store.bearer(Verifier)
 store.permission(Perm, Authorizer)
 store.permission(int, Authorizer)
 {% else %}
-from papilio_http.auth import AuthStore, Authorizer, Perm, Verifier
+from papilio_http.auth import Authorizer, AuthStore, Perm
 from papilio_litestar.dependencies.dishka import authenticate
 
 store = AuthStore()
-identity = authenticate(Verifier)
+identity = authenticate()
 
 
 @store.authenticate
