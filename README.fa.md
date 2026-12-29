@@ -1,12 +1,14 @@
 <div align="center">
   <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="assets/ecosystem.png">
-    <img src="assets/ecosystem.gif" width="1080" alt="پروانه‌های رنگی اکوسیستم در نشان سفید Papilio به هم می‌رسند.">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.svg">
+    <img src="assets/banner-light.svg" width="1120" alt="Papilio">
   </picture>
   <h1>Papilio</h1>
-  <p>فریمورک پایتون برای کنار هم گذاشتن وب، دیتابیس، worker و بقیهٔ ابزارهای Papilio.</p>
-  <p><a href="README.md">English</a> · <a href="docs/README.md">مستندات</a> · <a href="CHANGELOG.md">تغییرات</a></p>
 </div>
+
+[English](README.md) · [راهنما](docs/README.md) · [معماری](#راهاندازی-پروژه) · [تغییرات](CHANGELOG.md) · [مشارکت](CONTRIBUTING.md) · [MIT](LICENSE)
+
+پروژهٔ پایتون را از اپ‌های مستقل بسازید. کد هر قابلیت در `apps/`، تنظیمات و اتصال ابزارهای مشترک در `platform/` و نقطهٔ شروع هر پردازه در `boot/` قرار می‌گیرد.
 
 ## اجرای پروژه از سورس
 
@@ -104,14 +106,20 @@ papilio install --dry-run
 
 | بخش | بسته‌ها |
 | --- | --- |
-| وب و دسترسی | `papilio-http`, `papilio-fastapi`, `papilio-litestar`, `papilio-auth` |
-| پایگاه داده | `papilio-sql`, `papilio-sqlalchemy`, `papilio-tortoise`, `papilio-oxyde` |
-| تسک و پیام | `papilio-taskiq`, `papilio-celery`, `papilio-faststream` |
-| دادهٔ مشترک و کش | `papilio-redis`, `papilio-cache` |
-| جست‌وجو، بردار و گراف | `papilio-es`, `papilio-ts`, `papilio-qdrant`, `papilio-chroma`, `papilio-neo4j` |
-| فایل و ذخیره‌سازی | `papilio-files`, `papilio-storage`, `papilio-archive`, `papilio-documents`, `papilio-pdf`, `papilio-image`, `papilio-av` |
-| ابزارهای برنامه | `papilio-helpers`, `papilio-cli`, `papilio-security`, `papilio-locale`, `papilio-tabular` |
-| نگاشت و محاسبات | `mappilio`, `numpilio`, `wings` |
+| وب و دسترسی | [`papilio-http`](https://github.com/PapilioAPI/papilio-http), [`papilio-fastapi`](https://github.com/PapilioAPI/papilio-fastapi), [`papilio-litestar`](https://github.com/PapilioAPI/papilio-litestar) |
+| پایگاه داده | [`papilio-sql`](https://github.com/PapilioAPI/papilio-sql), [`papilio-sqlalchemy`](https://github.com/PapilioAPI/papilio-sqlalchemy), [`papilio-tortoise`](https://github.com/PapilioAPI/papilio-tortoise), [`papilio-oxyde`](https://github.com/PapilioAPI/papilio-oxyde) |
+| تسک و پیام | [`papilio-taskiq`](https://github.com/PapilioAPI/papilio-taskiq), [`papilio-celery`](https://github.com/PapilioAPI/papilio-celery), [`papilio-faststream`](https://github.com/PapilioAPI/papilio-faststream) |
+| دادهٔ مشترک و کش | [`papilio-redis`](https://github.com/PapilioAPI/papilio-redis), [`papilio-cache`](https://github.com/PapilioAPI/papilio-cache) |
+| جست‌وجو، بردار و گراف | [`papilio-es`](https://github.com/PapilioAPI/papilio-es), [`papilio-ts`](https://github.com/PapilioAPI/papilio-ts), [`papilio-qdrant`](https://github.com/PapilioAPI/papilio-qdrant), [`papilio-chroma`](https://github.com/PapilioAPI/papilio-chroma), [`papilio-neo4j`](https://github.com/PapilioAPI/papilio-neo4j) |
+| فایل و ذخیره‌سازی | [`papilio-files`](https://github.com/PapilioAPI/papilio-files), [`papilio-storage`](https://github.com/PapilioAPI/papilio-storage), [`papilio-docs`](https://github.com/PapilioAPI/papilio-docs), [`papilio-pdf`](https://github.com/PapilioAPI/papilio-pdf), [`papilio-image`](https://github.com/PapilioAPI/papilio-image), [`papilio-av`](https://github.com/PapilioAPI/papilio-av) |
+| ابزارهای برنامه | [`papilio-helpers`](https://github.com/PapilioAPI/papilio-helpers), [`papilio-cli`](https://github.com/PapilioAPI/papilio-cli), [`papilio-security`](https://github.com/PapilioAPI/papilio-security), [`papilio-locale`](https://github.com/PapilioAPI/papilio-locale), [`papilio-tabular`](https://github.com/PapilioAPI/papilio-tabular) |
+| محاسبات و کوئری | [`numpilio`](https://github.com/PapilioAPI/numpilio), [`wings`](https://github.com/PapilioAPI/wingpilio) |
+
+برای نگاشت اشیا از [`papilio_helpers.mapper`](https://github.com/PapilioAPI/papilio-helpers/blob/main/docs/mapper.md) استفاده کنید.
+
+برای مجوز مسیرها از [`papilio_http.auth`](https://github.com/PapilioAPI/papilio-http/blob/main/docs/auth.md) استفاده کنید. دستور `papilio add auth` اتصال به سرویس‌های احراز هویت و بررسی دسترسی خودتان را می‌سازد.
+
+برای کار با ZIP و TAR از [`papilio_files.archive`](https://github.com/PapilioAPI/papilio-files/blob/main/docs/archive.md) استفاده کنید. دستور `papilio add package papilio-files --extra archive` پشتیبانی از 7z و Zstandard را اضافه می‌کند.
 
 ## نگهداری پروژه
 
@@ -138,5 +146,3 @@ papilio add tool graphify ast-grep --dry-run
 
 [راهنمای Agentها و ابزارها](docs/agents.md) روش اجرای کار، ادامهٔ نشست،
 بازبینی و اعمال تغییرات را توضیح می‌دهد.
-
-[مشارکت](CONTRIBUTING.md) · [مجوز MIT](LICENSE)

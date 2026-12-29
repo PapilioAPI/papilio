@@ -1,12 +1,14 @@
 <div align="center">
   <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="assets/ecosystem.png">
-    <img src="assets/ecosystem.gif" width="1080" alt="The colored butterflies of the Papilio ecosystem converge into the white Papilio butterfly.">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.svg">
+    <img src="assets/banner-light.svg" width="1120" alt="Papilio">
   </picture>
   <h1>Papilio</h1>
-  <p>A Python framework that composes web apps, databases, workers, and the rest of the Papilio ecosystem.</p>
-  <p><a href="README.fa.md">فارسی</a> · <a href="docs/README.md">Documentation</a> · <a href="CHANGELOG.md">Changelog</a></p>
 </div>
+
+[فارسی](README.fa.md) · [Guides](docs/README.md) · [Architecture](#how-the-project-starts) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [MIT](LICENSE)
+
+Build a Python project around independent apps. Put each feature in `apps/`, configure shared integrations in `platform/` and start the processes you choose from `boot/`.
 
 ## Run a project from this checkout
 
@@ -103,14 +105,20 @@ Use `papilio list` to distinguish supported runtime choices from package extras.
 
 | Area | Packages |
 | --- | --- |
-| HTTP and auth | `papilio-http`, `papilio-fastapi`, `papilio-litestar`, `papilio-auth` |
-| Database | `papilio-sql`, `papilio-sqlalchemy`, `papilio-tortoise`, `papilio-oxyde` |
-| Tasks and messages | `papilio-taskiq`, `papilio-celery`, `papilio-faststream` |
-| State and caching | `papilio-redis`, `papilio-cache` |
-| Search, vectors and graphs | `papilio-es`, `papilio-ts`, `papilio-qdrant`, `papilio-chroma`, `papilio-neo4j` |
-| Files and storage | `papilio-files`, `papilio-storage`, `papilio-archive`, `papilio-documents`, `papilio-pdf`, `papilio-image`, `papilio-av` |
-| Application utilities | `papilio-helpers`, `papilio-cli`, `papilio-security`, `papilio-locale`, `papilio-tabular` |
-| Mapping and computation | `mappilio`, `numpilio`, `wings` |
+| HTTP and auth | [`papilio-http`](https://github.com/PapilioAPI/papilio-http), [`papilio-fastapi`](https://github.com/PapilioAPI/papilio-fastapi), [`papilio-litestar`](https://github.com/PapilioAPI/papilio-litestar) |
+| Database | [`papilio-sql`](https://github.com/PapilioAPI/papilio-sql), [`papilio-sqlalchemy`](https://github.com/PapilioAPI/papilio-sqlalchemy), [`papilio-tortoise`](https://github.com/PapilioAPI/papilio-tortoise), [`papilio-oxyde`](https://github.com/PapilioAPI/papilio-oxyde) |
+| Tasks and messages | [`papilio-taskiq`](https://github.com/PapilioAPI/papilio-taskiq), [`papilio-celery`](https://github.com/PapilioAPI/papilio-celery), [`papilio-faststream`](https://github.com/PapilioAPI/papilio-faststream) |
+| State and caching | [`papilio-redis`](https://github.com/PapilioAPI/papilio-redis), [`papilio-cache`](https://github.com/PapilioAPI/papilio-cache) |
+| Search, vectors and graphs | [`papilio-es`](https://github.com/PapilioAPI/papilio-es), [`papilio-ts`](https://github.com/PapilioAPI/papilio-ts), [`papilio-qdrant`](https://github.com/PapilioAPI/papilio-qdrant), [`papilio-chroma`](https://github.com/PapilioAPI/papilio-chroma), [`papilio-neo4j`](https://github.com/PapilioAPI/papilio-neo4j) |
+| Files and storage | [`papilio-files`](https://github.com/PapilioAPI/papilio-files), [`papilio-storage`](https://github.com/PapilioAPI/papilio-storage), [`papilio-docs`](https://github.com/PapilioAPI/papilio-docs), [`papilio-pdf`](https://github.com/PapilioAPI/papilio-pdf), [`papilio-image`](https://github.com/PapilioAPI/papilio-image), [`papilio-av`](https://github.com/PapilioAPI/papilio-av) |
+| Application utilities | [`papilio-helpers`](https://github.com/PapilioAPI/papilio-helpers), [`papilio-cli`](https://github.com/PapilioAPI/papilio-cli), [`papilio-security`](https://github.com/PapilioAPI/papilio-security), [`papilio-locale`](https://github.com/PapilioAPI/papilio-locale), [`papilio-tabular`](https://github.com/PapilioAPI/papilio-tabular) |
+| Computation and queries | [`numpilio`](https://github.com/PapilioAPI/numpilio), [`wings`](https://github.com/PapilioAPI/wingpilio) |
+
+For object mapping, import `to` from [`papilio_helpers.mapper`](https://github.com/PapilioAPI/papilio-helpers/blob/main/docs/mapper.md).
+
+For route permissions, use [`papilio_http.auth`](https://github.com/PapilioAPI/papilio-http/blob/main/docs/auth.md). Run `papilio add auth` to connect your own identity and authorization services.
+
+For ZIP or TAR, import [`papilio_files.archive`](https://github.com/PapilioAPI/papilio-files/blob/main/docs/archive.md). Run `papilio add package papilio-files --extra archive` to add 7z and Zstandard.
 
 ## Maintain a project
 
@@ -137,5 +145,3 @@ papilio add tool graphify ast-grep --dry-run
 
 See [Agents and tools](docs/agents.md) for client support, running a plan,
 reviewing its diff and applying scoped edits.
-
-[Contributing](CONTRIBUTING.md) · [MIT License](LICENSE)
