@@ -54,12 +54,15 @@ def test_api_extensions_are_opt_in(tmp_path: Path, engine: str, backend: str) ->
     assert cli.invoke(main, ["add", "auth", *target]).exit_code == 0
     assert cli.invoke(main, ["add", "ratelimit", backend, *target]).exit_code == 0
     assert cli.invoke(main, ["add", "cache", backend, *target]).exit_code == 0
+    auth = tmp_path / "shop/platform/api/auth.py"
+    assert "from papilio_http.auth import" in auth.read_text()
     assert "store" in api.read_text() and "bind_cache" in api.read_text()
     assert "quota:" in (tmp_path / "config.yml").read_text()
     project = loads((tmp_path / "pyproject.toml").read_text())["project"]
     assert project["requires-python"] == ">=3.13"
     reqs = [Requirement(value) for value in project["dependencies"]]
     assert len({req.name for req in reqs}) == len(reqs)
+    assert "papilio-http" in {r.name for r in reqs}
     assert ("papilio-redis" in {r.name for r in reqs}) == (backend == "redis")
     extra = "rate-limit-redis" if backend == "redis" else "rate-limit"
     assert next(r for r in reqs if r.name == f"papilio-{engine}").extras == {"dishka", extra}

@@ -435,11 +435,11 @@ Discovery only collects modules and provider objects. It never rewrites model fi
 ## Optional authentication
 
 Run `papilio add auth` to create `platform/api/auth.py`. It registers two
-Dishka keys from `papilio_auth`. In your app's `providers.py`,
+Dishka keys from `papilio_http.auth`. In your app's `providers.py`,
 bind the implementations you already provide to those keys.
 
 ```python
-from papilio_auth import Authorizer, Verifier
+from papilio_http.auth import Authorizer, Verifier
 
 provider.alias(ITokenService, provides=Verifier)
 provider.alias(IAuthorizationService, provides=Authorizer)
@@ -447,7 +447,7 @@ provider.alias(IAuthorizationService, provides=Authorizer)
 
 The verifier implements `verify(token)`. The authorizer implements
 `async authorize(user, scope, permission)` and raises on denial.
-Use `Perm` from `papilio_auth` to declare the required operation.
+Use `Perm` from `papilio_http.auth` to declare the required operation.
 On a controller use `scope = "reports"` and declare `@get("", perms=Perm.read)`.
 Use `auth=True` for identity alone. Public routes need no declaration.
 Custom permissions use `@auth_store.authorize(MyPermission)` on an async
@@ -906,7 +906,7 @@ For literal text or filenames, use `rg` from your system if available.
 Select FastAPI (default) or Litestar with `papilio new orders --api litestar`.
 The engine is recorded in `[tool.papilio]`. The web factory reads `api` from YAML.
 Use `papilio add api auth` to opt in and bind your own verifier and authorizer
-in the app's providers. The current protocols live in `papilio-auth`.
+in the app's providers. The current protocols live in `papilio_http.auth`.
 An unprotected controller needs no store. A protected route declares its own
 scope and permission. Native error classes in controller mappings supply
 their response status to OpenAPI. Declare additional statuses for custom converters.

@@ -1,13 +1,13 @@
-from papilio_auth import Authorizer, Perm, Verifier
 {% if slots.api.recipe.variant == "fastapi" %}
 from papilio_fastapi.dependencies.dishka import DishkaAuthStore
+from papilio_http.auth import Authorizer, Perm, Verifier
 
 store = DishkaAuthStore()
 store.bearer(Verifier)
 store.permission(Perm, Authorizer)
 store.permission(int, Authorizer)
 {% else %}
-from papilio_http.auth import AuthStore
+from papilio_http.auth import AuthStore, Authorizer, Perm, Verifier
 from papilio_litestar.dependencies.dishka import authenticate
 
 store = AuthStore()

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Generate auth bindings with `papilio_http.auth` and offer the `archive` extra on `papilio-files`.
 - Generate one apps-based layout with optional boot processes and platform providers.
 - Preview installations and verify dependency and template updates separately.
 - Check selected app sections with Ruff and Pyright and diagnose integrations offline.

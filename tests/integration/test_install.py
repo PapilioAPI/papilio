@@ -40,6 +40,14 @@ def test_preview_is_offline_and_uses_project_manager(
     assert not (tmp_path / ".venv").exists()
 
 
+def test_archive_install_uses_files_extra(project: Path) -> None:
+    result = CliRunner().invoke(
+        main, ["install", "papilio-files[archive]", "--json", "--dry-run", "--path", str(project)]
+    )
+    assert result.exit_code == 0, result.output
+    assert json.loads(result.stdout)["requirements"] == ["papilio-files[archive]>=0.1.0,<0.2"]
+
+
 def test_pip_creates_local_env_and_reuses_it(project: Path) -> None:
     manifest = project / "pyproject.toml"
     with manifest.open("a") as out:
@@ -67,7 +75,7 @@ def test_pip_creates_local_env_and_reuses_it(project: Path) -> None:
         ["--locked", "--manager", "poetry"],
         ["--manager", "pdm", "--locked"],
         ["invalid requirement!"],
-        ["papilio-auth[unknown]"],
+        ["papilio-http[unknown]"],
         ["--provider", "api"],
     ],
 )
