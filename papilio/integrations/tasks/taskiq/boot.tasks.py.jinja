@@ -1,8 +1,11 @@
 {% if options.broker != "memory" %}
-from papilio_taskiq.dependencies.dishka import TaskiqProvider, setup_dishka
+from papilio_taskiq.dependencies.dishka import setup_dishka
 from taskiq import AsyncBroker, TaskiqEvents, TaskiqState
 
-from {{ package }}.platform.{{ slot }}.provider import application{% if choice.results %}, backend{% endif %}
+{% if 'cache' in slots %}
+from {{ package }}.platform.{{ slot }}.cache import CacheMiddleware
+{% endif %}
+from {{ package }}.platform.{{ slot }}.provider import application{{ ', backend' if choice.results else '' }}
 
 from .config import Config
 from .container import container
@@ -19,8 +22,11 @@ def worker() -> AsyncBroker:
 {% if choice.results %}
     broker.with_result_backend(backend(config.{{ slot }}, config.redis))
 {% endif %}
-    resources = container(config, TaskiqProvider())
+    resources = container(config)
     setup_dishka(resources, broker)
+{% if 'cache' in slots %}
+    broker.add_middlewares(CacheMiddleware(resources))
+{% endif %}
 
     @broker.on_event(TaskiqEvents.WORKER_SHUTDOWN)
     async def close(state: TaskiqState) -> None:

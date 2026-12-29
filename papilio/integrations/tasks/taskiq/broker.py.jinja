@@ -1,35 +1,59 @@
 {% set kind = options.broker %}
 {% set cls = options.type %}
-from papilio_taskiq.brokers.{{ options.module }} import {{ cls }}App
 {% if kind.startswith("redis-") %}
-from papilio_taskiq.brokers.{{ options.module }} import {{ options.native }}
+from papilio_taskiq.brokers.{{ options.module }} import {{ [cls ~ "App", options.native] | sort | join(", ") }}
 {% elif kind in ["nats", "nats-jetstream"] %}
+from papilio_taskiq.brokers.nats import NatsApp
 from papilio_taskiq.brokers.nats import {{ "NatsBroker" if kind == "nats" else "PullBasedJetStreamBroker" }} as Broker
 {% elif kind == "kafka" %}
-from papilio_taskiq.brokers.kafka import AioKafkaBroker
+from papilio_taskiq.brokers.kafka import AioKafkaBroker, KafkaApp
 {% elif kind == "memory" %}
-from papilio_taskiq.brokers.memory import InMemoryBroker
+from dishka import AsyncContainer
+from papilio_taskiq.brokers.memory import InMemoryApp, InMemoryBroker
+from papilio_taskiq.dependencies.dishka import setup_dishka
 {% if choice.results %}
 from papilio_taskiq.results.redis import RedisAsyncResultBackend
 {% endif %}
 {% elif kind == "zmq" %}
-from papilio_taskiq.brokers.zmq import ZeroMQBroker
+from papilio_taskiq.brokers.zmq import ZeroMQApp, ZeroMQBroker
 {% elif kind == "postgresql" %}
-from papilio_taskiq.brokers.postgresql import PostgresqlBroker
+from papilio_taskiq.brokers.postgresql import PostgreSQLApp, PostgresqlBroker
 {% elif kind == "service-bus" %}
 from papilio_taskiq.brokers.service_bus import (
-    Destination, Queue, ServiceBusBroker, ServiceBusClient, Source,
+    Destination,
+    Queue,
+    ServiceBusApp,
+    ServiceBusBroker,
+    ServiceBusClient,
+    Source,
 )
 {% elif kind == "ydb" %}
-from papilio_taskiq.brokers.ydb import DriverConfig, YdbBroker
+from papilio_taskiq.brokers.ydb import DriverConfig, YdbApp, YdbBroker
 {% elif kind in ["sqs", "aio-sqs"] %}
+from papilio_taskiq.brokers.sqs import SQSApp
 from papilio_taskiq.brokers.sqs.{{ 'aio' if kind == 'aio-sqs' else 'capo' }} import SQSBroker, SQSQueue
+{% else %}
+from papilio_taskiq.brokers.{{ options.module }} import {{ cls }}App
 {% endif %}
 
+{% if kind == 'memory' and 'cache' in slots %}
+from .cache import CacheMiddleware
+{% endif %}
 from .config import Config
 
 
-def build(config: Config{% if kind == "memory" and choice.results %}, results: RedisAsyncResultBackend{% endif %}) -> {{ cls }}App:
+{% if kind == "memory" %}
+def build(
+    config: Config,
+{% if choice.results %}
+    results: RedisAsyncResultBackend,
+{% endif %}
+    *,
+    resources: AsyncContainer | None = None,
+) -> {{ cls }}App:
+{% else %}
+def build(config: Config) -> {{ cls }}App:
+{% endif %}
 {% if kind in ["nats", "nats-jetstream"] %}
     def broker(*, subject: str) -> Broker:
         return Broker(config.url, subject=subject, **config.options)
@@ -40,6 +64,11 @@ def build(config: Config{% if kind == "memory" and choice.results %}, results: R
 {% elif kind == "memory" %}
     def broker() -> InMemoryBroker:
         instance = InMemoryBroker(**config.options)
+        if resources is not None:
+            setup_dishka(resources, instance)
+{% if 'cache' in slots %}
+            instance.add_middlewares(CacheMiddleware(resources))
+{% endif %}
 {% if choice.results %}
         instance.with_result_backend(results)
 {% endif %}

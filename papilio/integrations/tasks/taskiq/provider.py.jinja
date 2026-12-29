@@ -1,11 +1,19 @@
 {% set cls = options.type %}
-from collections.abc import Callable, AsyncGenerator
+{% set memory = options.broker == 'memory' %}
+from collections.abc import AsyncGenerator, Callable
 from types import ModuleType
 
-from dishka import Provider, Scope
+from dishka import {% if memory %}AsyncContainer, {% endif %}Provider, Scope
 from papilio_helpers.discovery import objects
 from papilio_taskiq.brokers.{{ options.module }} import (
-    {{ cls }}App, {{ cls }}Router, {{ cls }}{{ 'Runner' if options.broker == 'memory' else 'Producer' }},
+    {{ cls }}App,
+{% if memory %}
+    {{ cls }}Router,
+    {{ cls }}Runner,
+{% else %}
+    {{ cls }}Producer,
+    {{ cls }}Router,
+{% endif %}
 )
 {% if choice.results %}
 from papilio_taskiq.results.reader import ResultReader, open_results
@@ -18,9 +26,21 @@ from .broker import build
 from .config import Config
 
 
-def application(config: Config, modules: dict[str, list[ModuleType]]{% if choice.results and options.broker == 'memory' %}, redis: RedisConfig{% endif %}) -> {{ cls }}App:
-{% if choice.results and options.broker == 'memory' %}
-    app = build(config, backend(config, redis))
+def application(
+    config: Config,
+    modules: dict[str, list[ModuleType]],
+{% if choice.results and memory %}
+    redis: RedisConfig,
+{% endif %}
+{% if memory %}
+    *,
+    resources: AsyncContainer | None = None,
+{% endif %}
+) -> {{ cls }}App:
+{% if choice.results and memory %}
+    app = build(config, backend(config, redis), resources=resources)
+{% elif memory %}
+    app = build(config, resources=resources)
 {% else %}
     app = build(config)
 {% endif %}
@@ -48,13 +68,15 @@ def providers(
     provider = Provider(scope=Scope.APP, component="{{ choice.component }}")
 
     @provider.provide
-    async def producer() -> AsyncGenerator[{{ cls }}{{ 'Runner' if options.broker == 'memory' else 'Producer' }}, None]:
-{% if choice.results and options.broker == 'memory' %}
-        app = application(config, modules(), redis)
+    async def producer({% if memory %}resources: AsyncContainer{% endif %}) -> AsyncGenerator[{{ cls }}{{ 'Runner' if memory else 'Producer' }}, None]:
+{% if choice.results and memory %}
+        app = application(config, modules(), redis, resources=resources)
+{% elif memory %}
+        app = application(config, modules(), resources=resources)
 {% else %}
         app = application(config, modules())
 {% endif %}
-        async with app.{{ 'run' if options.broker == 'memory' else 'producer' }}() as publisher:
+        async with app.{{ 'run' if memory else 'producer' }}() as publisher:
             yield publisher
 {% if choice.results %}
 

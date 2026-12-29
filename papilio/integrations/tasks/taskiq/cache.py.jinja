@@ -1,0 +1,28 @@
+{% if 'cache' in slots %}
+from contextlib import ExitStack
+from contextvars import ContextVar
+from typing import Any
+
+from dishka import AsyncContainer
+from papilio_cache import CacheBackend, cache
+from taskiq import TaskiqMessage, TaskiqMiddleware, TaskiqResult
+
+
+class CacheMiddleware(TaskiqMiddleware):
+    def __init__(self, resources: AsyncContainer) -> None:
+        super().__init__()
+        self.resources = resources
+        self.scopes = ContextVar[ExitStack]("task_cache")
+
+    async def pre_execute(self, message: TaskiqMessage) -> TaskiqMessage:
+        backend = await self.resources.get(CacheBackend)
+        # Concurrent deliveries share the middleware, but never their bindings.
+        scope = ExitStack()
+        scope.enter_context(cache.bind(backend))
+        token = self.scopes.set(scope)
+        scope.callback(self.scopes.reset, token)
+        return message
+
+    def post_execute(self, message: TaskiqMessage, result: TaskiqResult[Any]) -> None:
+        self.scopes.get().close()
+{% endif %}

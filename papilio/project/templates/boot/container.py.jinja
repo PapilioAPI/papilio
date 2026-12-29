@@ -1,11 +1,15 @@
+{% set taskiq = slots.values() | selectattr("recipe.folder", "eq", "tasks/taskiq") | first is defined %}
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
 from dishka import AsyncContainer, Provider, make_async_container
-from papilio_helpers.discovery import objects
-from papilio_helpers.settings.dishka import SettingsProvider
 {% if 'cache' in slots %}
 from papilio_cache import CacheBackend, cache
+{% endif %}
+from papilio_helpers.discovery import objects
+from papilio_helpers.settings.dishka import SettingsProvider
+{% if taskiq %}
+from papilio_taskiq.dependencies.dishka import TaskiqProvider
 {% endif %}
 {% if bindings %}
 
@@ -23,6 +27,9 @@ def container(config: Config, *extra: Provider) -> AsyncContainer:
 {% for key in bindings %}
     bindings.extend({{ key }}_providers({% if key in configs %}config.{{ key }}{% endif %}{% if key in sections %}, lambda: sections("{{ sections[key] }}"){% endif %}{% if key in sections and groups[key][0].results %}, config.redis{% endif %}))
 {% endfor %}
+{% if taskiq %}
+    bindings.append(TaskiqProvider())
+{% endif %}
     settings = SettingsProvider(config)
     return make_async_container(settings, *bindings, *extra)
 
