@@ -8,7 +8,7 @@ from papilio_cache import CacheBackend
 {% if variant == "layered" %}
 from papilio_cache.layered import open_layered_cache
 {% elif variant == "redis" %}
-from papilio_cache.redis import RedisCache
+from papilio_cache.redis import RedisCache, TypedRedisCache
 {% else %}
 from papilio_cache.memory import AsyncMemoryCache
 {% endif %}
@@ -23,17 +23,20 @@ def providers(config: Config) -> tuple[Provider, ...]:
     provider = Provider(scope=Scope.APP)
     ttl = timedelta(seconds=config.ttl)
 
-    @provider.provide
 {% if variant == "memory" %}
+    @provider.provide
     def backend() -> CacheBackend:
         return AsyncMemoryCache(max_entries=config.max_entries, ttl=ttl)
 {% elif variant == "redis" %}
-    def backend(client: Client[bytes]) -> CacheBackend:
+    def backend(client: Client[bytes]) -> RedisCache | TypedRedisCache[object]:
         if not config.objects:
             return RedisCache(client, namespace=config.namespace, ttl=ttl)
         # Only trusted application workers may write to the Python object namespace.
         return RedisCache.for_objects(client, namespace=config.namespace, ttl=ttl)
+
+    provider.provide(backend, provides=CacheBackend)
 {% else %}
+    @provider.provide
     async def backend(client: Client[bytes]) -> AsyncGenerator[CacheBackend, None]:
         local_ttl = timedelta(seconds=config.local_ttl)
         async with open_layered_cache(
